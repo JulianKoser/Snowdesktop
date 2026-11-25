@@ -272,20 +272,36 @@ async function reauthenticate() {
   const optionsJSON = await api('login/options',{reauth:true,related});
   await api('login/verify',{...await startAuthentication({optionsJSON}),related});
 }
+// MARK: Explicit passkey confirmation and session verification
+const authMessage = (de,en) => language === 'de' ? de : en;
+async function confirmSession(expectedId) {
+  const confirmed = await api('account');
+  if (!confirmed.user?.id || (expectedId && confirmed.user.id !== expectedId)) {
+    throw Error(authMessage('Passkey bestätigt, aber keine gültige Sitzung erhalten. Bitte erneut anmelden.','Passkey confirmed, but no valid session was received. Please sign in again.'));
+  }
+  return confirmed;
+}
 async function login(related = false) {
+  status(authMessage('Bitte Passkey auf deinem Gerät bestätigen.','Confirm the passkey on your device.'));
   const optionsJSON = await api('login/options',{related});
-  await api('login/verify',{...await startAuthentication({optionsJSON}),related});
-  if (!(await api('account')).user?.id) throw Error(t('serverError'));
+  const response = await startAuthentication({optionsJSON});
+  status(authMessage('Passkey wird geprüft …','Verifying passkey …'));
+  const result = await api('login/verify',{...response,related});
+  if (!result.ok) throw Error(t('serverError'));
+  await confirmSession();
   cacheRelated(related);
   location.assign('/');
 }
 async function register() {
   const adding = !!account?.user;
   if (adding) await reauthenticate();
+  status(authMessage('Bitte Passkey auf deinem Gerät erstellen.','Create the passkey on your device.'));
   const optionsJSON = await api('register/options',{});
-  const result = await api('register/verify',await startRegistration({optionsJSON}));
-  const confirmed = await api('account');
-  if (!result.ok || !result.id || confirmed.user?.id !== result.id) throw Error(t('serverError'));
+  const response = await startRegistration({optionsJSON});
+  status(authMessage('Passkey wird gespeichert …','Saving passkey …'));
+  const result = await api('register/verify',response);
+  if (!result.ok || !result.id) throw Error(t('serverError'));
+  await confirmSession(result.id);
   cacheRelated(false);
   if (adding) { await load(); status(t('keyAdded')); } else location.assign('/');
 }
