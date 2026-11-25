@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#23537d">
+  <title>SnowID Secure · SnowDesktop</title>
+  <link rel="stylesheet" href="/account.css">
+  <script src="/appearance.js" defer></script>
+</head>
+<body>
+<main class="account-window">
+  <header class="aqua-toolbar">
+    <span class="account-brand"><span class="brand-flake" aria-hidden="true">❄</span> SnowDesktop</span>
+    <a class="home-link" href="/" target="_top"><span aria-hidden="true">⌂</span><span data-account-text="home">Zur Startseite</span></a>
+    <label class="language-label"><span class="visually-hidden" data-account-text="language">Sprache</span><span aria-hidden="true">🌐</span><select id="accountLanguage" aria-label="Sprache"></select></label>
+  </header>
+  <div class="account-content">
+    <h1 id="accountHeading">SnowID Secure</h1>
+    <p id="accountIntro" class="intro" data-account-text="intro">Mit deinem Passkey zu deinem SnowDesktop-Konto.</p>
+    <p id="status" class="status" role="status" aria-live="polite" data-account-text="loading">Kontostatus wird geladen …</p>
+    <div id="signedout" hidden>
+      <div id="authActions" class="auth-grid"><!-- snow:account-actions --></div>
+      <details class="account-panel" id="recoverPanel">
+        <summary data-account-text="recoverTitle">Konto wiederherstellen</summary>
+        <div class="panel-content">
+          <p data-account-text="recoverIntro">Gib den Wiederherstellungscode dieser Website ein und erstelle einen neuen Passkey.</p>
+          <form id="recoverForm">
+            <label for="recoveryInput" data-account-text="code">Wiederherstellungscode</label>
+            <input id="recoveryInput" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="200" required>
+            <button id="recoverSubmit" class="primary" type="submit" data-account-text="recoverAction">Neuen Passkey einrichten</button>
+          </form>
+        </div>
+      </details>
+    </div>
+    <div id="signedin" hidden>
+      <section class="account-panel profile-panel" aria-labelledby="accountName">
+        <h2 id="accountName" translate="no"></h2>
+        <form id="profileForm">
+          <label for="profileName" data-account-text="profileName">Konto- und Community-Name</label>
+          <input id="profileName" autocomplete="nickname" maxlength="60" required minlength="2" aria-describedby="nameCooldown">
+          <p id="nameCooldown" class="small"></p>
+          <button id="saveProfile" type="submit" data-account-text="saveName">Namen speichern</button>
+        </form>
+        <a href="/snowos?view=apple-collection" class="collection-link" data-account-text="collection">Meine Apple-Sammlung öffnen</a>
+      </section>
+      <section class="security-section" aria-labelledby="securityTitle">
+        <h2 id="securityTitle">SnowID Secure</h2>
+        <details id="devicePanel" class="account-panel" open>
+          <summary data-account-text="devices">Geräte und Passkeys</summary>
+          <div class="panel-content">
+            <p id="backupHint"></p><div id="credentials" class="stack"></div>
+            <button id="add" class="primary" data-account-text="addKey">Weiteren Passkey hinzufügen</button>
+            <button id="reauth" data-account-text="reauth">Erneut mit Passkey bestätigen</button>
+          </div>
+        </details>
+        <details class="account-panel"><summary data-account-text="sessions">Aktive Sitzungen</summary>
+          <div class="panel-content"><p id="sessionDuration" class="small"></p><div id="sessions" class="stack"></div>
+          <button id="logoutAll" data-account-text="logoutAll">Alle Sitzungen abmelden</button></div>
+        </details>
+        <details class="account-panel"><summary><span data-account-text="securityAlerts">Sicherheitsmeldungen</span><span id="unreadCount" class="unread-count" hidden></span></summary>
+          <div class="panel-content"><p data-account-text="eventsHint">Hier siehst du die letzten 100 Ereignisse der vergangenen 30 Tage.</p>
+          <div id="securityEvents" class="event-list"></div><button id="markRead" data-account-text="markRead" hidden>Alle als gelesen markieren</button></div>
+        </details>
+        <details class="account-panel" id="backupPanel"><summary data-account-text="recovery">Wiederherstellung</summary>
+          <div class="panel-content"><p id="recoveryHint"></p>
+          <button id="issueRecovery" data-account-text="issueCode">Wiederherstellungscode erstellen</button>
+          <div id="recoveryCard" class="recovery-card" hidden>
+            <label for="codeOutput" data-account-text="saveCode">Bewahre diesen einmal angezeigten Code sicher auf.</label>
+            <p id="codeOrigin" class="small" translate="no"></p><input id="codeOutput" readonly autocomplete="off" spellcheck="false" dir="ltr" translate="no">
+            <div class="action-row"><button id="copyCode" data-account-text="copy">Code kopieren</button><button id="downloadCode" data-account-text="download">Code herunterladen</button><button id="hideCode" data-account-text="hide">Ausblenden</button></div>
+          </div></div>
+        </details>
+      </section>
+      <details class="account-panel"><summary data-account-text="myData">Meine Daten</summary>
+        <div class="panel-content"><p id="accountId" class="technical"></p><p id="role" class="small"></p>
+        <button id="exportData" data-account-text="export">Kontodaten herunterladen</button>
+        <p id="deletionHint" class="small"></p><details id="deleteControls" class="delete-panel"><summary data-account-text="deleteHeading">Konto dauerhaft löschen</summary>
+          <p data-account-text="deleteInfo">Passkeys, Sitzungen und dein Community-Profil werden entfernt. Deine Beitragstexte und Bilder werden gelöscht. Platzhalter erhalten die Gesprächsstruktur und fremde Antworten bleiben bestehen. Hosting-Sicherungen können bis zur regulären Löschung fortbestehen.</p>
+          <form id="deleteForm"><label for="deleteConfirmation" data-account-text="deletePrompt">Gib KONTO LÖSCHEN ein.</label>
+          <input id="deleteConfirmation" autocomplete="off" spellcheck="false" required><button id="deleteAccount" class="danger" type="submit" data-account-text="deleteAction">Mein Konto endgültig löschen</button></form>
+        </details></div>
+      </details>
+      <button id="logout" class="signout" data-account-text="logout">Abmelden</button>
+    </div>
+    <p id="ownerHint" hidden></p>
+    <section id="domainActivation" class="account-panel profile-panel" hidden><h2 data-account-text="activateDomain">Anmeldedomain freigeben</h2>
+      <p id="domainTarget"></p><p data-account-text="domainConfirm">Bestätige nur einen selbst vorbereiteten Wechsel.</p><button id="activateDomain" data-account-text="confirmDomain">Domain freigeben</button>
+    </section>
+    <p id="domainSupport" class="small" hidden></p><a id="primarySignIn" hidden data-account-text="primaryDomain">Zur bisherigen Anmeldedomain</a>
+    <details class="account-panel privacy-panel"><summary data-account-text="privacy">Welche Daten werden gespeichert?</summary>
+      <div class="panel-content"><p data-account-text="privacyAccount">SnowDesktop speichert eine zufällige Konto-ID, deinen Fantasienamen, Rolle und Zeitpunkte, öffentliche Passkey-Schlüssel und Kennungen sowie gehashte Sitzungstoken. Biometrische Merkmale und private Passkey-Schlüssel bleiben bei deinem Gerät oder Passkey-Anbieter.</p>
+      <p data-account-text="privacyCrypto">HTTPS verschlüsselt die Übertragung. Die Kontodaten sind für berechtigte Serverbetreiber lesbar.</p>
+      <p data-account-text="privacyLimits">Für den Missbrauchsschutz werden Anmeldeversuche zehn Minuten lang über einen HMAC-Wert der IP-Adresse gezählt. Der geheime Schlüssel wechselt alle zehn Minuten. Abgelaufene Zähler und Anmeldeaufforderungen werden bei Kontoanfragen und Wartungsläufen entfernt. Das Sicherheitsprotokoll ist auf 500 Einträge begrenzt.</p>
+      <p data-account-text="privacyHosting">Der Hosting-Anbieter verarbeitet Verbindungsdaten wie IP-Adressen und kann eigene technische Protokolle führen. Bei einer optionalen ChatGPT-Anmeldung verarbeitet auch OpenAI die Anmeldung.</p>
+      <p data-account-text="privacyCommunity">Dein Community-Name und deine veröffentlichten Beiträge sind öffentlich. Meldungen, Rechte, Verwarnungen und Schreibsperren dienen der Moderation. Das Moderationsprotokoll umfasst bis zu 1.000 Einträge und ist nur für Berechtigte zugänglich.</p>
+      <p data-account-text="privacyRecovery">Für die Wiederherstellung kannst du einen zweiten Passkey oder bei einem persönlichen Konto einen zuvor gesicherten Wiederherstellungscode dieser Website verwenden.</p></div>
+    </details>
+  </div>
+</main>
+<script type="module" src="/account.js"></script><script src="/sync.js" defer></script>
+</body>
+</html>

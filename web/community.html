@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="same-origin">
+  <title>SnowCommunity Plus · SnowDesktop Aqua</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/community.css">
+  <script defer src="/appearance.js"></script>
+  <script defer src="/sync.js"></script>
+  <script type="module" src="/community.js"></script>
+</head>
+<body>
+  <div class="aqua-window" id="window" translate="no">
+    <header class="titlebar">
+      <div class="window-tools">
+        <a id="leaveWindow" class="light red" href="/" target="_top" aria-label="Zur Startseite"></a>
+        <button id="minimize" class="light amber" type="button" aria-controls="layout" aria-expanded="true" aria-label="Fenster minimieren"></button>
+        <button id="maximize" class="light green" type="button" aria-pressed="false" aria-label="Fenster vergrößern"></button>
+      </div>
+      <h1>SnowCommunity Plus <span>— SnowDesktop Aqua</span></h1>
+    </header>
+    <div id="layout" class="layout">
+      <aside class="glass sidebar">
+        <div class="brand-row">
+          <a id="brand" class="wordmark" href="/forum"><span aria-hidden="true">❄</span> SnowCommunity</a>
+          <button id="toggleMenu" class="aqua menu-button" type="button" aria-controls="sidebarContents" aria-expanded="false"><span aria-hidden="true">☰</span> <span data-t="menu">Menü</span></button>
+        </div>
+        <div id="sidebarContents" class="sidebar-contents">
+          <button id="myProfile" class="profile-line flat" type="button">
+            <span class="avatar" aria-hidden="true">👤</span>
+            <span><strong data-t="profile">Dein Profil</strong><small id="identity"></small></span>
+          </button>
+          <button id="newPost" class="aqua compose-button" type="button"><span aria-hidden="true">＋</span> <span data-t="create">Beitrag erstellen</span></button>
+          <nav id="navigation" class="sections" aria-label="Community"></nav>
+          <div class="topics"><h2 data-t="topics">Deine Themen</h2><nav id="topics"></nav></div>
+          <label class="language-control"><span data-t="languageLabel">Sprache</span><select id="language"></select></label>
+          <div class="sidebar-footer"><a href="/" target="_top" data-t="homeLink">Zur Startseite</a><a id="classicLink" href="/forum/classic" data-t="classic">Klassische Forenansicht</a></div>
+        </div>
+      </aside>
+      <main id="main" class="glass feed-panel" tabindex="-1">
+        <div id="toolbar">
+          <label class="search-box"><span aria-hidden="true">🔎</span><input id="search" type="search" maxlength="100" placeholder="Beiträge durchsuchen" aria-label="Beiträge durchsuchen"></label>
+          <div id="sortBar" class="sort-bar" role="group"></div>
+        </div>
+        <p id="notice" class="notice" hidden></p>
+        <div id="composeLine" class="quick-compose">
+          <span class="avatar small" aria-hidden="true">👤</span>
+          <button id="composePrompt" type="button" class="prompt flat" data-t="whatsNew">Was gibt es Neues?</button>
+          <button id="composeQuick" type="button" class="aqua" data-t="post">Beitrag</button>
+        </div>
+        <div id="status" role="status" aria-live="polite"></div>
+        <div id="content" aria-busy="true"><p class="empty" data-t="loading">Wird geladen …</p></div>
+      </main>
+    </div>
+    <dialog id="dialog" aria-labelledby="dialogTitle">
+      <div class="dialog-header"><h2 id="dialogTitle"></h2><button id="dialogClose" class="plain" type="button" aria-label="Schließen">×</button></div>
+      <div id="dialogBody"></div>
+    </dialog>
+  </div>
+</body>
+</html>
