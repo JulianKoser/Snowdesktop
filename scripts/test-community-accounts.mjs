@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';import {localDB} from './local-db.mjs';import {hash} from '../worker/passkeys.js';
+const worker=(await import('../dist/server/index.js')).default,DB=localDB(),env={DB,OWNER_EMAIL:'owner@test.invalid'},base='https://snow.test',stamp=new Date().toISOString();
+await DB.prepare('UPDATE auth_policy SET primary_origin=?').bind(base).run();
+const owner={'oai-authenticated-user-id':'platform-owner','oai-authenticated-user-email':'owner@test.invalid'};
+async function seed(id,name,char){await DB.prepare("INSERT INTO auth_users (id,name,role,active,created_at,updated_at) VALUES (?,?,'visitor',1,?,?)").bind(id,name,stamp,stamp).run();const token=char.repeat(64),digest=await hash(token);await DB.prepare('INSERT INTO auth_sessions VALUES (?,?,?)').bind(digest,id,Date.now()+3600000).run();await DB.prepare('INSERT INTO auth_session_meta VALUES (?,0,?,?)').bind(digest,Date.now(),base).run();return {cookie:'__Host-snow-session='+token};}
+const a=await seed('pk:a','Moon','a'),b=await seed('pk:b','Sun','b'),m=await seed('pk:mod','Mod','c');
+async function call(path,body,auth=a,origin=base){const r=await worker.fetch(new Request(base+path,{method:body===undefined?'GET':'POST',headers:{...auth,...(body===undefined?{}:{origin,'content-type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})}),env);return {r,d:await r.json()};}
+for(const h of [a,b,m])assert((await call('/api/forum/session',undefined,h)).d.profile);
+assert.equal((await call('/api/forum/session',undefined,a)).d.profile.handle,'Moon');
+assert.equal((await call('/api/forum/profile',{handle:'Bypass'},a)).r.status,409);
+const race=await Promise.all([call('/api/auth/profile',{name:'Moon New'},a),call('/api/auth/profile',{name:'Moon Other'},a)]);assert.equal(race.filter(r=>r.r.status===200).length,1,'only one name change in the cooldown window');
+assert.equal((await call('/api/auth/profile',{name:'Again'},a)).r.status,409);
+const acc=(await call('/api/auth/account',undefined,a)).d;assert(acc.nameChangeAvailableAt>Date.now()+29*86400000);assert.equal((await call('/api/forum/session',undefined,a)).d.profile.handle,acc.user.name);
+await DB.prepare('UPDATE auth_users SET name_changed_at=? WHERE id=?').bind(Date.now()-31*86400000,'pk:a').run();assert.equal((await call('/api/auth/profile',{name:'Sun'},a)).r.status,409);assert.equal((await call('/api/auth/profile',{name:'NewMoon'},a)).r.status,200);
+assert.equal((await call('/api/editor/moderators',undefined,m)).r.status,403);
+assert.equal((await call('/api/editor/moderators',{userId:'pk:mod',permissions:['posts']},owner,'https://evil.test')).r.status,403);
+assert.equal((await call('/api/editor/moderators',{userId:'pk:mod',permissions:['owner']},owner)).r.status,400);
+const post=(await call('/api/forum/post',{title:'A meaningful question',body:'A sufficiently long question body',category:'Allgemeine Hilfe'},a)).d.id;assert(post);
+assert.equal((await call('/api/forum/delete',{id:post},m)).r.status,403);
+assert.equal((await call('/api/editor/moderators',{userId:'pk:mod',permissions:['reports']},owner)).r.status,200);
+assert.equal((await call('/api/forum/report',{id:post,reason:'Please review this post'},b)).r.status,200);assert.equal((await call('/api/forum/reports',undefined,m)).d.reports.length,1);assert.equal((await call('/api/forum/delete',{id:post},m)).r.status,403);
+assert.equal((await call('/api/forum/dismiss',{id:post},m)).r.status,200);
+assert.equal((await call('/api/editor/moderators',{userId:'pk:mod',permissions:['posts','threads','members','edit']},owner)).r.status,200);
+assert.equal((await call('/api/session',undefined,m)).d.canEdit,false,'moderation does not grant developer access');
+assert.equal((await call('/api/forum/lock',{id:post,enabled:true},m)).r.status,200);assert.equal((await call('/api/forum/post',{parent:post,body:'A blocked reply from a user'},b)).r.status,403);
+assert.equal((await call('/api/forum/pin',{id:post,enabled:true},m)).r.status,200);
+assert.equal((await call('/api/forum/delete',{id:post},m)).r.status,200);assert.equal((await call('/api/forum/thread?id='+post,undefined,b)).r.status,404);assert.equal((await call('/api/forum/moderation',undefined,m)).d.hidden.length,1);
+assert.equal((await call('/api/forum/restore',{id:post},m)).r.status,200);
+assert.equal((await call('/api/forum/ban',{userId:'pk:b',hours:24,reason:'Repeated test spam'},m)).r.status,200);assert.equal((await call('/api/forum/session',undefined,b)).d.ban.reason,'Repeated test spam');assert.equal((await call('/api/forum/vote',{id:post},b)).r.status,403);
+assert.equal((await call('/api/forum/unban',{userId:'pk:b'},m)).r.status,200);assert.equal((await call('/api/forum/warn',{userId:'pk:b',reason:'Please follow the rules'},m)).r.status,200);assert.equal((await call('/api/forum/session',undefined,b)).d.warnings.length,1);
+assert.equal((await call('/api/forum/ban',{userId:'pk:mod',hours:24,reason:'Self sanction'},m)).r.status,403);
+assert.equal((await call('/api/editor/moderators',{userId:'pk:mod',permissions:[]},owner)).r.status,200);assert.equal((await call('/api/forum/delete',{id:post},m)).r.status,403,'revocation is immediate for existing sessions');assert.equal((await call('/api/forum/moderation',undefined,m)).r.status,403);
+const settings=(await call('/api/editor/account-settings',undefined,owner)).d;assert.equal((await call('/api/editor/account-settings',undefined,a)).r.status,403);
+const config={revision:settings.revision,settings:{...settings.settings,registrationEnabled:false,title:'Private Snow',sessionHours:1}};
+assert.equal((await call('/api/editor/account-settings',config,owner)).r.status,200);assert.equal((await call('/api/editor/account-settings',config,owner)).r.status,409,'stale settings cannot overwrite another edit');
+assert.equal((await call('/api/auth/register/options',{},{})).r.status,403);assert.equal((await call('/api/auth/login/options',{},{})).r.status,200,'existing accounts can still sign in');assert.equal((await call('/api/auth/account',undefined,{})).d.settings.title,'Private Snow');
+console.log('Community/account tests passed: unified identities, atomic 30-day names, granular moderation, immediate revocation, locked threads, hide/restore, sanctions, CSRF and live settings.');
