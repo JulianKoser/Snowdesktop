@@ -1,0 +1,351 @@
+{
+  "site_versions": {
+    "columns": [
+      "revision",
+      "kind",
+      "document",
+      "created_at",
+      "author_id"
+    ],
+    "keys": [
+      "revision"
+    ]
+  },
+  "site_team": {
+    "columns": [
+      "email",
+      "user_id",
+      "role",
+      "active",
+      "created_at",
+      "updated_at",
+      "changed_by"
+    ],
+    "keys": [
+      "email"
+    ]
+  },
+  "site_owner_identity": {
+    "columns": [
+      "id",
+      "user_id"
+    ],
+    "keys": [
+      "id"
+    ]
+  },
+  "site_operations": {
+    "columns": [
+      "id",
+      "document",
+      "revision"
+    ],
+    "keys": [
+      "id"
+    ]
+  },
+  "site_audit": {
+    "columns": [
+      "id",
+      "created_at",
+      "actor",
+      "action",
+      "detail"
+    ],
+    "keys": [
+      "id"
+    ]
+  },
+  "site_backups": {
+    "columns": [
+      "id",
+      "created_at",
+      "revision",
+      "reason",
+      "document"
+    ],
+    "keys": [
+      "id"
+    ]
+  },
+  "site_source_versions": {
+    "columns": [
+      "revision",
+      "document",
+      "created_at",
+      "author_id"
+    ],
+    "keys": [
+      "revision"
+    ]
+  },
+  "auth_users": {
+    "columns": [
+      "id",
+      "name",
+      "role",
+      "active",
+      "created_at",
+      "approved_by",
+      "updated_at",
+      "auth_version",
+      "name_changed_at"
+    ],
+    "keys": [
+      "id"
+    ]
+  },
+  "auth_credentials": {
+    "columns": [
+      "id",
+      "user_id",
+      "public_key",
+      "counter",
+      "transports",
+      "created_at",
+      "last_used_at"
+    ],
+    "keys": [
+      "id"
+    ]
+  },
+  "auth_policy": {
+    "columns": [
+      "id",
+      "primary_origin"
+    ],
+    "keys": [
+      "id"
+    ]
+  },
+  "auth_domains": {
+    "columns": [
+      "origin",
+      "token_hash",
+      "expires",
+      "verified_at",
+      "created_by"
+    ],
+    "keys": [
+      "origin"
+    ]
+  },
+  "app_connection": {
+    "columns": [
+      "id",
+      "origin",
+      "updated_at",
+      "updated_by"
+    ],
+    "keys": [
+      "id"
+    ]
+  },
+  "account_settings": {
+    "columns": [
+      "id",
+      "document",
+      "revision"
+    ],
+    "keys": [
+      "id"
+    ]
+  },
+  "forum_profiles": {
+    "columns": [
+      "user_id",
+      "handle",
+      "created_at"
+    ],
+    "keys": [
+      "user_id"
+    ]
+  },
+  "forum_posts": {
+    "columns": [
+      "id",
+      "parent_id",
+      "user_id",
+      "title",
+      "body",
+      "category",
+      "tags",
+      "image",
+      "accepted_id",
+      "hidden",
+      "created_at",
+      "updated_at",
+      "locked",
+      "pinned"
+    ],
+    "keys": [
+      "id"
+    ]
+  },
+  "forum_votes": {
+    "columns": [
+      "post_id",
+      "user_id"
+    ],
+    "keys": [
+      "post_id",
+      "user_id"
+    ]
+  },
+  "forum_follows": {
+    "columns": [
+      "post_id",
+      "user_id"
+    ],
+    "keys": [
+      "post_id",
+      "user_id"
+    ]
+  },
+  "forum_reports": {
+    "columns": [
+      "post_id",
+      "user_id",
+      "reason",
+      "created_at"
+    ],
+    "keys": [
+      "post_id",
+      "user_id"
+    ]
+  },
+  "forum_moderators": {
+    "columns": [
+      "user_id",
+      "permissions",
+      "updated_at",
+      "updated_by"
+    ],
+    "keys": [
+      "user_id"
+    ]
+  },
+  "forum_sanctions": {
+    "columns": [
+      "user_id",
+      "until_ms",
+      "reason",
+      "updated_at",
+      "updated_by"
+    ],
+    "keys": [
+      "user_id"
+    ]
+  },
+  "forum_moderation_log": {
+    "columns": [
+      "id",
+      "actor",
+      "action",
+      "target",
+      "reason",
+      "created_at"
+    ],
+    "keys": [
+      "id"
+    ]
+  },
+  "auth_security_events": {
+    "columns": [
+      "id",
+      "user_id",
+      "action",
+      "created_at"
+    ],
+    "keys": [
+      "id"
+    ]
+  },
+  "community_friends": {
+    "columns": [
+      "user_low",
+      "user_high",
+      "requested_by",
+      "state",
+      "created_at"
+    ],
+    "keys": [
+      "user_low",
+      "user_high"
+    ]
+  },
+  "community_memberships": {
+    "columns": [
+      "user_id",
+      "group_name",
+      "created_at"
+    ],
+    "keys": [
+      "user_id",
+      "group_name"
+    ]
+  },
+  "community_messages": {
+    "columns": [
+      "id",
+      "sender",
+      "recipient",
+      "body",
+      "created_at"
+    ],
+    "keys": [
+      "id"
+    ]
+  },
+  "community_notifications": {
+    "columns": [
+      "id",
+      "user_id",
+      "actor",
+      "kind",
+      "post_id",
+      "created_at",
+      "seen"
+    ],
+    "keys": [
+      "id"
+    ]
+  },
+  "snow_credential_labels": {
+    "columns": [
+      "credential_id",
+      "user_id",
+      "label"
+    ],
+    "keys": [
+      "credential_id"
+    ]
+  },
+  "snow_security_read": {
+    "columns": [
+      "user_id",
+      "through_id"
+    ],
+    "keys": [
+      "user_id"
+    ]
+  },
+  "apple_collection_items": {
+    "columns": [
+      "id",
+      "user_id",
+      "device_family",
+      "model",
+      "nickname",
+      "purchase_year",
+      "notes",
+      "image_url",
+      "visibility",
+      "created_at",
+      "updated_at"
+    ],
+    "keys": [
+      "id"
+    ]
+  }
+}

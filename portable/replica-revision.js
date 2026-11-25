@@ -1,0 +1,1 @@
+export function nextRevision(env,current){if(env.SNOW_REPLICATION_MODE!=='bidirectional')return current+1;const parity=env.AUTH_MODE==='passkey-only'?1:0;let next=Math.max(1000000,current+1);if(next%2!==parity)next++;return next;}
