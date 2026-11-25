@@ -275,6 +275,7 @@ async function reauthenticate() {
 async function login(related = false) {
   const optionsJSON = await api('login/options',{related});
   await api('login/verify',{...await startAuthentication({optionsJSON}),related});
+  if (!(await api('account')).user?.id) throw Error(t('serverError'));
   cacheRelated(related);
   location.assign('/');
 }
@@ -282,7 +283,9 @@ async function register() {
   const adding = !!account?.user;
   if (adding) await reauthenticate();
   const optionsJSON = await api('register/options',{});
-  await api('register/verify',await startRegistration({optionsJSON}));
+  const result = await api('register/verify',await startRegistration({optionsJSON}));
+  const confirmed = await api('account');
+  if (!result.ok || !result.id || confirmed.user?.id !== result.id) throw Error(t('serverError'));
   cacheRelated(false);
   if (adding) { await load(); status(t('keyAdded')); } else location.assign('/');
 }

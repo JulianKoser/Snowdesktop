@@ -282,7 +282,7 @@ export async function passkeyRoute(req,env,permissions,readBody,audit){const url
   statements.push(env.DB.prepare('INSERT INTO auth_credentials (id,user_id,public_key,counter,transports,created_at) SELECT ?,id,?,?,?,? FROM auth_users WHERE id=? AND active=1 AND auth_version=? AND (SELECT COUNT(*) FROM auth_credentials WHERE user_id=?)<10').bind(credential.id,b64(credential.publicKey),credential.counter,JSON.stringify(credential.transports||[]),now(),d.id,d.authVersion,d.id));
   if(!d.existing)statements.push(env.DB.prepare('INSERT INTO forum_profiles (user_id,handle,created_at) VALUES (?,?,?)').bind(d.id,d.name,now()));
   let saved;try{saved=await env.DB.batch(statements);}catch{return reply({error:'Passkey bereits registriert oder Konto zwischenzeitlich geändert. Bitte neu beginnen.'},409);}
-  if(!saved.at(-1).meta.changes)return reply({error:'Zugang geändert oder bereits zehn Passkeys vorhanden.'},409);
+  if(!saved[d.existing?0:1]?.meta?.changes)return reply({error:'Zugang geändert oder bereits zehn Passkeys vorhanden.'},409);
   await securityEvent(env,d.id,d.existing?'passkey-added':'account-created');await audit(env,d.id,'passkey-registered',{role:d.role,additional:d.existing});return reply({ok:true,id:d.id,role:d.role},200,await session(env,req,d.id,credential.id,d.authVersion));
  }
  if(path==='/api/auth/login/options'){
