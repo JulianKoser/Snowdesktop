@@ -210,3 +210,10 @@ body.snow-desktop:has(#mainWindow) .menu .appearance-switch button{width:32px;he
 body.snow-desktop:has(#mainWindow) #globe,body.snow-desktop:has(#mainWindow) #accountMenu{min-width:34px;min-height:34px}
 body.snow-desktop:has(#mainWindow) #appleNewsTicker{height:42px!important;font-size:14px!important;top:var(--menu-bottom,calc(40px + env(safe-area-inset-top)))!important}
 body.snow-desktop:has(#mainWindow) .apple-news-badge{font-size:12px!important}
+
+/* MARK: Full-bleed futuristic homepage */
+html body[data-design-tab="snow-home"] #mainWindow #panel{background:#030508!important;color:#c5ddf5!important;padding:0!important;box-shadow:none!important}
+html body[data-design-tab="snow-home"] #panel .tab-view:not([hidden]){background:#030508!important;min-height:100%;padding:0!important;margin:0!important}
+html body[data-design-tab="snow-home"] #panel .snow-future-home{background:#030508!important;border-radius:0!important;box-shadow:none!important;margin:0!important;min-height:100%;box-sizing:border-box}
+html body[data-design-tab="snow-home"] #panel .snow-future-home h2{color:#e1efff!important;text-shadow:none!important}
+html body[data-design-tab="snow-home"] #panel .snow-future-home p{color:#c5ddf5!important}
