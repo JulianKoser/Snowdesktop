@@ -13,6 +13,7 @@ const dateTime = new Intl.DateTimeFormat(language, {dateStyle:'medium', timeStyl
 const formatDate = value => dateTime.format(new Date(value));
 const preview = document.body.hasAttribute('data-account-preview');
 const supported = browserSupportsWebAuthn();
+let initialized = false;
 let account, busy = false, relatedBlocked = false, relatedSession = false;
 let localPasskeys = false, receiptThrough = 0, requestVersion = 0;
 try {
@@ -75,12 +76,15 @@ function status(message,kind = 'info') {
   const node = byId('status');
   node.textContent = message;
   node.dataset.kind = kind;
+  node.hidden = !message;
 }
 function controls() {
   const nameLocked = account?.nameChangeAvailableAt > Date.now();
+  byId('accountProgress').hidden = !busy;
+  byId('authActions').setAttribute('aria-busy',String(busy));
   byId('profileName').disabled = nameLocked;
   for (const button of document.querySelectorAll('button')) {
-    button.disabled = (button.hasAttribute('data-former-key')&&(!supported||relatedBlocked)) || busy || preview || button.hasAttribute('data-unavailable') ||
+    button.disabled = (button.hasAttribute('data-former-key')&&(!supported||relatedBlocked)) || busy || !initialized || preview || button.hasAttribute('data-unavailable') ||
       (button.id === 'saveProfile' && nameLocked) ||
       (['login','register','add','reauth','relatedLogin','recoverSubmit'].includes(button.id) && (!supported || relatedBlocked));
   }
@@ -103,7 +107,7 @@ function showError(error) {
   status(names[error.name] ? t(names[error.name]) : (error.message || t('serverError')),'error');
 }
 async function run(operation) {
-  if (busy || preview) return;
+  if (busy || !initialized || preview) return;
   busy = true;
   controls();
   try { await operation(); } catch (error) { showError(error); }
@@ -217,7 +221,7 @@ async function load() {
   account = data; localPasskeys = data.localPasskeys === true;
   const settings = data.settings || {};
   const useSetting = (value,original,fallback) => value && value !== original ? translated(value) : fallback;
-  byId('accountHeading').textContent = data.user ? t('settings') : useSetting(settings.title,'Dein SnowDesktop.','SnowID Secure');
+  byId('accountHeading').textContent = data.user ? t('settings') : useSetting(settings.title,'Dein SnowDesktop.','SnowSecure');
   byId('accountIntro').textContent = data.user ? t('settingsIntro') : useSetting(settings.intro,'Ein Passkey. Kein Passwort. Keine E-Mail nötig.',t('intro'));
   byId('login').textContent = useSetting(settings.loginLabel,'Mit Passkey anmelden',t('login'));
   byId('register').textContent = useSetting(settings.registerLabel,'Passkey erstellen',t('register'));
@@ -263,6 +267,7 @@ async function load() {
     byId('issueRecovery').textContent = t(data.recovery?.configured?'reissue':'issueCode');
     byId('recoveryHint').textContent = visitor ? t(data.recovery?.configured?'issuedHelp':'issueHelp',{host:data.recovery?.origin || location.origin}) : t('privilegedHelp');
   }
+  initialized = true;
   controls();
 }
 
@@ -281,6 +286,11 @@ async function confirmSession(expectedId) {
   }
   return confirmed;
 }
+function redirectHome() {
+  status(authMessage('Erfolgreich angemeldet. Startseite wird geöffnet …','Signed in. Opening home …'));
+  if(window.top!==window){try{window.top.location.assign('/');return}catch{}}
+  location.replace('/');
+}
 async function login(related = false) {
   status(authMessage('Bitte Passkey auf deinem Gerät bestätigen.','Confirm the passkey on your device.'));
   const optionsJSON = await api('login/options',{related});
@@ -290,7 +300,7 @@ async function login(related = false) {
   if (!result.ok) throw Error(t('serverError'));
   await confirmSession(result.id);
   cacheRelated(related);
-  window.top === window ? location.replace('/') : window.top.location.assign('/');
+  redirectHome();
 }
 async function register() {
   const adding = !!account?.user;
@@ -303,7 +313,7 @@ async function register() {
   if (!result.ok || !result.id) throw Error(t('serverError'));
   await confirmSession(result.id);
   cacheRelated(false);
-  if (adding) { await load(); status(t('keyAdded')); } else location.assign('/');
+  if (adding) { await load(); status(t('keyAdded')); } else redirectHome();
 }
 const bind = (id,operation) => byId(id).onclick = () => run(operation);
 const bindForm = (id,operation) => byId(id).onsubmit = event => { event.preventDefault(); run(operation); };
@@ -351,7 +361,7 @@ function download(content,type,filename) {
 }
 bind('downloadCode',async () => {
   const code = byId('codeOutput').value;
-  if (code) download('SnowID Secure\n'+byId('codeOrigin').textContent+'\n'+code+'\n','text/plain;charset=utf-8','snowid-recovery-'+location.hostname+'.txt');
+  if (code) download('SnowSecure\n'+byId('codeOrigin').textContent+'\n'+code+'\n','text/plain;charset=utf-8','snowid-recovery-'+location.hostname+'.txt');
 });
 bindForm('recoverForm',async () => {
   const input = byId('recoveryInput'), code = input.value.trim();
@@ -360,7 +370,7 @@ bindForm('recoverForm',async () => {
   const response = await startRegistration({optionsJSON});
   const recovered = await api('recovery/verify',response);
   await confirmSession(recovered.id);
-  input.value = ''; cacheRelated(false); location.assign('/');
+  input.value = ''; cacheRelated(false); redirectHome();
 });
 bind('exportData',async () => {
   await reauthenticate(); const result = await api('export',{});

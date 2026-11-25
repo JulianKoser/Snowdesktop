@@ -20,6 +20,7 @@
     <h1 id="accountHeading">SnowSecure</h1>
     <p id="accountIntro" class="intro" data-account-text="intro">Mit deinem Passkey zu deinem SnowDesktop-Konto.</p>
     <p id="status" class="status" role="status" aria-live="polite" data-account-text="loading">Kontostatus wird geladen …</p>
+    <progress id="accountProgress" aria-label="SnowSecure" hidden style="width:100%;margin:8px 0;accent-color:#438ed3"></progress>
     <div id="signedout" hidden>
       <div id="authActions" class="auth-grid"><!-- snow:account-actions --></div>
       <details class="account-panel" id="recoverPanel">
@@ -46,7 +47,7 @@
         <a href="/snowos?view=apple-collection" class="collection-link" data-account-text="collection">Meine Apple-Sammlung öffnen</a>
       </section>
       <section class="security-section" aria-labelledby="securityTitle">
-        <h2 id="securityTitle">SnowID Secure</h2>
+        <h2 id="securityTitle">SnowSecure</h2>
         <details id="devicePanel" class="account-panel" open>
           <summary data-account-text="devices">Geräte und Passkeys</summary>
           <div class="panel-content">
