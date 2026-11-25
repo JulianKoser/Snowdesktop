@@ -20,7 +20,6 @@ export async function passkeyPermissions(req,env){const id=req.headers.get('oai-
 const idleMinutes=role=>role==='visitor'?30:15;
 export async function cleanupAuth(env){
  const stamp=Date.now();
- await expireSuspensions(env);
  await env.DB.batch([
   env.DB.prepare("DELETE FROM auth_sessions WHERE expires<=? OR hash IN (SELECT s.hash FROM auth_sessions s JOIN auth_session_meta m ON m.hash=s.hash JOIN auth_users u ON u.id=s.user_id LEFT JOIN auth_session_activity a ON a.hash=s.hash WHERE COALESCE(a.last_seen,m.authenticated_at)<=?-CASE WHEN u.role='visitor' THEN 1800000 ELSE 900000 END)").bind(stamp,stamp),
   env.DB.prepare('DELETE FROM auth_session_activity WHERE hash NOT IN (SELECT hash FROM auth_sessions)'),
@@ -175,7 +174,7 @@ export async function passkeyRoute(req,env,permissions,readBody,audit){const url
   await requireFresh(req,env);
   if(!['visitor','editor','publisher'].includes(body.role)||typeof body.id!=='string'||('active' in body&&typeof body.active!=='boolean'))return reply({error:'Ungültige Rechte.'},400);
   const changed=await env.DB.batch([
-   env.DB.prepare("UPDATE auth_users SET role=?,active=?,suspended_until=NULL,approved_by=?,updated_at=?,auth_version=auth_version+1 WHERE id=? AND role<>'owner'").bind(body.role,body.active===false?0:1,uid,now(),body.id),
+   env.DB.prepare("UPDATE auth_users SET role=?,active=?,approved_by=?,updated_at=?,auth_version=auth_version+1 WHERE id=? AND role<>'owner'").bind(body.role,body.active===false?0:1,uid,now(),body.id),
    env.DB.prepare('DELETE FROM auth_sessions WHERE user_id=? AND EXISTS(SELECT 1 FROM auth_users WHERE id=? AND role<>?)').bind(body.id,body.id,'owner')
   ]);
   if(!changed[0].meta.changes)return reply({error:'Konto nicht gefunden oder Eigentümerzugang.'},403);
@@ -212,7 +211,35 @@ export async function passkeyRoute(req,env,permissions,readBody,audit){const url
   }
   if(user.role!=='visitor')return reply({error:'Konten mit Entwickler- oder Eigentümerrechten können hier nicht gelöscht werden. Entwicklerrechte müssen zuerst vom Eigentümer entzogen werden; der Eigentümerzugang bleibt geschützt.'},409);
   if(body.confirmation!=='KONTO LÖSCHEN')return reply({error:'Bitte die Löschung mit KONTO LÖSCHEN bestätigen.'},400);
-  await deleteVisitorAccount(env,uid);
+  const tombstone='deleted:'+crypto.randomUUID(),stamp=now();
+  // One transaction invalidates all access and removes the user's stored community content.
+  await env.DB.batch([
+   env.DB.prepare('UPDATE auth_users SET active=0,auth_version=auth_version+1 WHERE id=?').bind(uid),
+   env.DB.prepare('DELETE FROM auth_session_activity WHERE hash IN (SELECT hash FROM auth_sessions WHERE user_id=?)').bind(uid),
+   env.DB.prepare('DELETE FROM auth_session_meta WHERE hash IN (SELECT hash FROM auth_sessions WHERE user_id=?)').bind(uid),
+   env.DB.prepare('DELETE FROM auth_sessions WHERE user_id=?').bind(uid),
+   env.DB.prepare('DELETE FROM auth_credentials WHERE user_id=?').bind(uid),
+   ...['snow_recovery_cards','snow_credential_labels','snow_security_read','community_memberships','apple_collection_items'].map(table=>env.DB.prepare('DELETE FROM '+table+' WHERE user_id=?').bind(uid)),
+   env.DB.prepare('DELETE FROM community_friends WHERE user_low=? OR user_high=?').bind(uid,uid),
+   env.DB.prepare('DELETE FROM community_messages WHERE sender=? OR recipient=?').bind(uid,uid),
+   env.DB.prepare('DELETE FROM community_notifications WHERE user_id=? OR actor=?').bind(uid,uid),
+   env.DB.prepare("DELETE FROM auth_challenges WHERE json_extract(document,'$.id')=?").bind(uid),
+   env.DB.prepare('DELETE FROM native_app_tokens WHERE user_id=?').bind(uid),
+   ...['forum_votes','forum_follows','forum_reports'].map(table=>env.DB.prepare('DELETE FROM '+table+' WHERE user_id=? OR post_id IN (SELECT id FROM forum_posts WHERE user_id=?)').bind(uid,uid)),
+   env.DB.prepare("INSERT INTO forum_profiles (user_id,handle,created_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM forum_posts WHERE user_id=?)").bind(tombstone,'Entfernt-'+crypto.randomUUID().slice(0,12),stamp,uid),
+   env.DB.prepare('UPDATE forum_posts SET accepted_id=NULL WHERE accepted_id IN (SELECT id FROM forum_posts WHERE user_id=?)').bind(uid),
+   env.DB.prepare("UPDATE forum_posts SET user_id=?,title='[Entfernt]',body='[Inhalt vom Verfasser entfernt]',image='',tags='',hidden=1,updated_at=? WHERE user_id=?").bind(tombstone,stamp,uid),
+   env.DB.prepare('DELETE FROM forum_profiles WHERE user_id=?').bind(uid),
+   env.DB.prepare('DELETE FROM site_audit WHERE actor=? OR instr(detail,?)>0').bind(uid,uid),
+   env.DB.prepare('DELETE FROM site_team WHERE user_id=?').bind(uid),
+   env.DB.prepare("UPDATE site_versions SET author_id='deleted-account' WHERE author_id=?").bind(uid),
+   env.DB.prepare("UPDATE site_source_versions SET author_id='deleted-account' WHERE author_id=?").bind(uid),
+   env.DB.prepare('DELETE FROM forum_moderators WHERE user_id=?').bind(uid),
+   env.DB.prepare('DELETE FROM forum_sanctions WHERE user_id=?').bind(uid),
+   env.DB.prepare("UPDATE forum_moderation_log SET actor=CASE WHEN actor=? THEN 'deleted-account' ELSE actor END,target=CASE WHEN target=? THEN 'deleted-account' ELSE target END,reason='' WHERE actor=? OR target=?").bind(uid,uid,uid,uid),
+   env.DB.prepare('DELETE FROM auth_security_events WHERE user_id=?').bind(uid),
+   env.DB.prepare('DELETE FROM auth_users WHERE id=?').bind(uid),
+  ]);
   return reply({ok:true},200,[setCookie(SESSION,'',0),setCookie(CHALLENGE,'',0)]);
  }
  if(path==='/api/auth/security/read'||path==='/api/auth/credential/name'){
@@ -266,7 +293,7 @@ export async function passkeyRoute(req,env,permissions,readBody,audit){const url
   return challenge(req,env,await generateAuthenticationOptions({rpID,userVerification:'required',...(expectedUser?{allowCredentials:credentials.map(c=>({id:c.id,transports:JSON.parse(c.transports)}))}:{})}),'login',{rpID,origin,expectedUser});
  }
  if(path==='/api/auth/login/verify'){
-  const c=await consume(req,env,'login');if(!c)return reply({error:'Anmeldung abgelaufen. Bitte neu beginnen.'},400);const challengeData=JSON.parse(c.document);if(challengeData.origin!==origin||challengeData.rpID!==rpID)return reply({error:'Anmeldedomain hat sich geändert.'},400);await expireSuspensions(env);const credential=await env.DB.prepare('SELECT c.*,u.active,u.auth_version FROM auth_credentials c JOIN auth_users u ON u.id=c.user_id WHERE c.id=?').bind(String(body.id)).first();if(body.response?.userHandle&&body.response.userHandle!==b64(new TextEncoder().encode(credential?.user_id||'')))return reply({error:'Passkey-Prüfung fehlgeschlagen.'},401);if(!credential?.active||(challengeData.expectedUser&&(credential.user_id!==challengeData.expectedUser||uid!==challengeData.expectedUser)))return reply({error:'Passkey unbekannt oder Konto gesperrt.'},401);
+  const c=await consume(req,env,'login');if(!c)return reply({error:'Anmeldung abgelaufen. Bitte neu beginnen.'},400);const challengeData=JSON.parse(c.document);if(challengeData.origin!==origin||challengeData.rpID!==rpID)return reply({error:'Anmeldedomain hat sich geändert.'},400);const credential=await env.DB.prepare('SELECT c.*,u.active,u.auth_version FROM auth_credentials c JOIN auth_users u ON u.id=c.user_id WHERE c.id=?').bind(String(body.id)).first();if(body.response?.userHandle&&body.response.userHandle!==b64(new TextEncoder().encode(credential?.user_id||'')))return reply({error:'Passkey-Prüfung fehlgeschlagen.'},401);if(!credential?.active||(challengeData.expectedUser&&(credential.user_id!==challengeData.expectedUser||uid!==challengeData.expectedUser)))return reply({error:'Passkey unbekannt oder Konto gesperrt.'},401);
   let result;try{result=await verifyAuthenticationResponse({response:body,expectedChallenge:c.challenge,expectedOrigin:origin,expectedRPID:rpID,requireUserVerification:true,credential:{id:credential.id,publicKey:bytes(credential.public_key),counter:credential.counter,transports:JSON.parse(credential.transports)}});}catch{return reply({error:'Passkey-Prüfung fehlgeschlagen.'},401);}
   if(!result.verified)return reply({error:'Anmeldung nicht bestätigt.'},401);
   const updated=await env.DB.prepare('UPDATE auth_credentials SET counter=?,last_used_at=? WHERE id=? AND counter=?').bind(result.authenticationInfo.newCounter,now(),credential.id,credential.counter).run();if(!updated.meta.changes)return reply({error:'Passkey wurde zwischenzeitlich verwendet oder entfernt. Bitte erneut anmelden.'},409);
@@ -274,40 +301,3 @@ export async function passkeyRoute(req,env,permissions,readBody,audit){const url
  }
  return reply({error:'Nicht gefunden.'},404);
 }
-
-export async function deleteVisitorAccount(env,uid){
- const user=await env.DB.prepare("SELECT role FROM auth_users WHERE id=?").bind(uid).first();
- if(user?.role!=='visitor')throw Object.assign(new Error('Protected account'),{status:403});
-  const tombstone='deleted:'+crypto.randomUUID(),stamp=now();
-  // One transaction invalidates all access and removes the user's stored community content.
-  await env.DB.batch([
-   env.DB.prepare('UPDATE auth_users SET active=0,auth_version=auth_version+1 WHERE id=?').bind(uid),
-   env.DB.prepare('DELETE FROM auth_session_activity WHERE hash IN (SELECT hash FROM auth_sessions WHERE user_id=?)').bind(uid),
-   env.DB.prepare('DELETE FROM auth_session_meta WHERE hash IN (SELECT hash FROM auth_sessions WHERE user_id=?)').bind(uid),
-   env.DB.prepare('DELETE FROM auth_sessions WHERE user_id=?').bind(uid),
-   env.DB.prepare('DELETE FROM auth_credentials WHERE user_id=?').bind(uid),
-   ...['snow_recovery_cards','snow_credential_labels','snow_security_read','community_memberships','apple_collection_items'].map(table=>env.DB.prepare('DELETE FROM '+table+' WHERE user_id=?').bind(uid)),
-   env.DB.prepare('DELETE FROM community_friends WHERE user_low=? OR user_high=?').bind(uid,uid),
-   env.DB.prepare('DELETE FROM community_messages WHERE sender=? OR recipient=?').bind(uid,uid),
-   env.DB.prepare('DELETE FROM community_notifications WHERE user_id=? OR actor=?').bind(uid,uid),
-   env.DB.prepare("DELETE FROM auth_challenges WHERE json_extract(document,'$.id')=?").bind(uid),
-   env.DB.prepare('DELETE FROM native_app_tokens WHERE user_id=?').bind(uid),
-   ...['forum_votes','forum_follows','forum_reports'].map(table=>env.DB.prepare('DELETE FROM '+table+' WHERE user_id=? OR post_id IN (SELECT id FROM forum_posts WHERE user_id=?)').bind(uid,uid)),
-   env.DB.prepare("INSERT INTO forum_profiles (user_id,handle,created_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM forum_posts WHERE user_id=?)").bind(tombstone,'Entfernt-'+crypto.randomUUID().slice(0,12),stamp,uid),
-   env.DB.prepare('UPDATE forum_posts SET accepted_id=NULL WHERE accepted_id IN (SELECT id FROM forum_posts WHERE user_id=?)').bind(uid),
-   env.DB.prepare("UPDATE forum_posts SET user_id=?,title='[Entfernt]',body='[Inhalt vom Verfasser entfernt]',image='',tags='',hidden=1,updated_at=? WHERE user_id=?").bind(tombstone,stamp,uid),
-   env.DB.prepare('DELETE FROM forum_profiles WHERE user_id=?').bind(uid),
-   env.DB.prepare('DELETE FROM site_audit WHERE actor=? OR instr(detail,?)>0').bind(uid,uid),
-   env.DB.prepare('DELETE FROM site_team WHERE user_id=?').bind(uid),
-   env.DB.prepare("UPDATE site_versions SET author_id='deleted-account' WHERE author_id=?").bind(uid),
-   env.DB.prepare("UPDATE site_source_versions SET author_id='deleted-account' WHERE author_id=?").bind(uid),
-   env.DB.prepare('DELETE FROM forum_moderators WHERE user_id=?').bind(uid),
-   env.DB.prepare('DELETE FROM forum_sanctions WHERE user_id=?').bind(uid),
-   env.DB.prepare("UPDATE forum_moderation_log SET actor=CASE WHEN actor=? THEN 'deleted-account' ELSE actor END,target=CASE WHEN target=? THEN 'deleted-account' ELSE target END,reason='' WHERE actor=? OR target=?").bind(uid,uid,uid,uid),
-   env.DB.prepare('DELETE FROM auth_security_events WHERE user_id=?').bind(uid),
-   env.DB.prepare('DELETE FROM auth_users WHERE id=?').bind(uid),
-  ]);
-
-}
-
-async function expireSuspensions(env){await env.DB.prepare("UPDATE auth_users SET active=1,suspended_until=NULL,auth_version=auth_version+1 WHERE role='visitor' AND active=0 AND suspended_until IS NOT NULL AND suspended_until<=?").bind(Date.now()).run();}
