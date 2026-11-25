@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title data-t="updateTitle">SnowDesktop · Softwareaktualisierung</title>
+  <link rel="stylesheet" href="/updates.css"><script type="module" src="/updates.js"></script>
+</head>
+<body><main>
+  <header><h1 data-t="updateTitle">SnowDesktop · Softwareaktualisierung</h1>
+    <label><span data-t="language">Sprache</span><select id="panelLanguage"></select></label></header>
+  <section><p class="state" id="state" role="status" data-t="checking">Systemprüfung läuft …</p>
+    <h2 data-t="history">Veröffentlichungsverlauf</h2><div id="history" data-t="loading">Wird geladen …</div>
+    <h2 data-t="progress">Wartungsfortschritt</h2><progress id="bar" hidden max="100" data-aria="progress" aria-label="Wartungsfortschritt"></progress>
+    <p id="progress" role="status"></p><nav>
+      <button type="button" id="refresh" data-t="refresh">Aktualisieren</button>
+      <a id="editor" href="/editor" hidden data-t="editor">Entwickler-Tool</a>
+      <a href="/" data-t="desktop">Zum Schreibtisch</a>
+    </nav>
+  </section>
+</main></body>
+</html>
