@@ -25,7 +25,7 @@ function newsAPI(params={}){const q=new URLSearchParams(params);if(preview){q.se
 async function api(url){const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);try{const r=await fetch(url,{signal:controller.signal});if(!r.ok)throw Error('fetch');return await r.json()}finally{clearTimeout(timeout)}}
 function link(title,url,cls,newTab=true){const a=node('a',title,cls);a.href=url;if(!url.startsWith('#')&&newTab){a.target='_blank';a.rel='noopener noreferrer'}return a}
 function imageSource(src){return src?.startsWith('media:')?config.media.find(m=>m.id===src.slice(6))?.data||'':src||''}
-function visibleTabs(){const tabs=config.tabs.filter(t=>t.enabled).map(tab=>['apple-museum','museum'].includes(tab.id)?{...tab,title:'Museum',kind:'html'}:tab);if(!config.tabs.some(t=>['apple-museum','museum'].includes(t.id)))tabs.push({id:'apple-museum',title:'Museum',icon:'🏛',kind:'html',enabled:true,frameHeight:780,align:'left'});if(!config.tabs.some(t=>t.id==='ipod'))tabs.push({id:'ipod',title:'iPod',icon:'♫',kind:'html',enabled:true,frameHeight:780,align:'left'});return tabs}
+function visibleTabs(){const tabs=config.tabs.filter(t=>t.enabled).map(tab=>['apple-museum','museum'].includes(tab.id)?{...tab,title:'Museum',kind:'html'}:tab);if(!config.tabs.some(t=>['apple-museum','museum'].includes(t.id)))tabs.push({id:'apple-museum',title:'Museum',icon:'🏛',kind:'html',enabled:true,frameHeight:780,align:'left'});if(!config.tabs.some(t=>t.id==='ipod'))tabs.push({id:'ipod',title:'iPod',icon:'♫',kind:'html',enabled:true,frameHeight:780,align:'left'});return [{id:'snow-home',title:translateText('Startseite',lang),icon:'⌂',kind:'home',enabled:true,align:'left'},...tabs.filter(t=>t.id!=='snow-home')]}
 // MARK: Every appearance setting maps to the public website
 function appearance(){const a=config.appearance,root=document.documentElement;root.dataset.theme=a.theme||'classic';for(const [key,v]of Object.entries(config.palette))root.style.setProperty('--'+key,v);root.style.setProperty('--accent',config.accent);
  const fonts={classic:"'Lucida Grande','Helvetica Neue',Arial,sans-serif",system:'system-ui,sans-serif',serif:'Georgia,serif',mono:'ui-monospace,monospace'};root.style.setProperty('--font',fonts[a.font]);
@@ -68,7 +68,7 @@ function tabLoading(view,title,retry){
  return ()=>{if(settled)return;settled=true;clearTimeout(timer);view.classList.remove('frame-loading');view.setAttribute('aria-busy','false');layer.remove()};
 }
 function openTab(id){
- const tab=visibleTabs().find(x=>x.id===id)||visibleTabs().find(x=>x.id===config.homePage)||visibleTabs()[0];
+ const tab=visibleTabs().find(x=>x.id===id)||visibleTabs().find(x=>x.id==='snow-home')||visibleTabs()[0];
  if(!tab)return;
  active=tab.id;document.body.dataset.designTab=tab.id;
  document.body.classList.toggle('community-active',tab.id==='community');
@@ -87,6 +87,8 @@ function openTab(id){
  }
  view=node('div',undefined,'tab-view'+(embedded?' embedded-view':''));
  tabViews.set(active,view);panel.append(view);
+ if(tab.id==='snow-home'){const hero=node('section');hero.style.cssText='padding:24px 18px;text-align:center';hero.append(node('h2',translateText('Willkommen bei SnowDesktop',lang)),node('p',translateText('Ein vertrauter Ort. Neue Möglichkeiten.',lang)),node('p',translateText('Entdecke Technologie, Nostalgie und unsere Community.',lang)));const grid=node('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-top:22px';for(const item of visibleTabs().filter(x=>x.id!=='snow-home')){const b=node('button',undefined,'classic-btn');b.style.cssText='min-height:76px;padding:12px;display:flex;align-items:center;justify-content:center;gap:10px';const icon=node('span',item.icon,'tab-symbol');setAquaIcon(icon,item.id);b.append(icon,node('span',tabText(item,'title')));b.onclick=()=>navigate(item.id);grid.append(b)}hero.append(grid);view.append(hero);return;}
+
  if(tab.showTitle&&!embedded)view.append(node('h2',tabText(tab,'title')));
  if(tab.body&&!embedded)view.append(node('p',tabText(tab,'body'),'text-content'));
  if(tab.image&&!embedded){const img=node('img');img.src=imageSource(tab.image);img.alt=tab.imageAlt||tab.title;img.className='page-image';img.loading='eager';view.append(img)}
@@ -185,7 +187,7 @@ new MutationObserver(scheduleLayout).observe(document.body,{attributes:true,attr
 addEventListener('resize',scheduleLayout);window.visualViewport?.addEventListener('resize',scheduleLayout);
 scheduleLayout();
 
-async function boot(){try{let data;if(!preview){[session,data]=await Promise.all([api('/api/session').catch(()=>({})),api('/api/content')])}else{session=await api('/api/session');data=await api(preview&&session.canEdit?(previewRevision?'/api/editor/version?id='+encodeURIComponent(previewRevision):'/api/editor'):'/api/content')}if(preview&&!session.canEdit){preview=false;history.replaceState(null,'','/')}visitorLocale=session.visitorLocale||visitorLocale;config=data.config;active=location.hash.slice(1)||'community';render()}catch{$('panel').replaceChildren(node('p',t('failure'),'error-box'));const retry=node('button',t('retry'),'classic-btn');retry.onclick=boot;$('panel').append(retry)}}boot();
+async function boot(){try{let data;if(!preview){[session,data]=await Promise.all([api('/api/session').catch(()=>({})),api('/api/content')])}else{session=await api('/api/session');data=await api(preview&&session.canEdit?(previewRevision?'/api/editor/version?id='+encodeURIComponent(previewRevision):'/api/editor'):'/api/content')}if(preview&&!session.canEdit){preview=false;history.replaceState(null,'','/')}visitorLocale=session.visitorLocale||visitorLocale;config=data.config;active=location.hash.slice(1)||'snow-home';render()}catch{$('panel').replaceChildren(node('p',t('failure'),'error-box'));const retry=node('button',t('retry'),'classic-btn');retry.onclick=boot;$('panel').append(retry)}}boot();
 window.addEventListener('resize',()=>{position={x:0,y:0};$('mainWindow').style.transform=''})
 
 // MARK: Owner-authored announcements, disabled by default; never fetch external news.
