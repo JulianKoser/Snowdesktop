@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SnowOS X</title>
+  <link href="/snowos.css" rel="stylesheet">
+  <script type="module" src="/snowos.js"></script>
+</head>
+<body>
+<main class="wrap">
+  <header class="row"><span class="orb" aria-hidden="true">❄</span><h1>SnowOS X</h1>
+    <div class="panel-tools"><a href="/" class="action" data-t="desktop">Zum Schreibtisch</a>
+    <label class="language"><span data-t="language">Sprache</span><select id="panelLanguage"></select></label></div>
+  </header>
+  <nav id="snowNav"><button type="button" data-view="apple-collection" data-t="collection">Meine Apple-Sammlung</button>
+    <button type="button" data-view="time-machine" hidden data-t="timeMachine">Time Machine</button>
+    <button type="button" data-view="snowos-update" hidden data-t="systemUpdate">Softwareaktualisierung</button></nav>
+  <p id="message" role="status"></p>
+  <section id="apple-collection">
+    <div class="panel"><h2 data-t="collection">Meine Apple-Sammlung</h2>
+      <p class="muted" data-t="stored">Deine Sammlung wird in deinem SnowDesktop-Konto gespeichert.</p>
+      <a class="action" id="signIn" href="/account" hidden data-t="account">Zum Konto</a>
+      <form id="deviceForm" hidden>
+        <input id="editId" type="hidden">
+        <div class="grid">
+          <label><span data-t="family">Gerätefamilie</span>
+            <select id="family" required><option>iPhone</option><option>Mac</option><option>iPad</option><option>iPod</option><option>Apple Watch</option><option>AirPods</option><option value="Sonstiges" data-t="other">Sonstiges</option></select></label>
+          <div id="catalogPicker">
+            <label for="catalogModel" data-t="pickModel">Apple-Modell auswählen</label><select id="catalogModel"></select>
+            <p id="catalogHelp" data-t="catalogHelp">Spitzname und Kaufjahr sind freiwillig. Du kannst ein Gerätebild aus den Suchergebnissen auswählen.</p>
+            <button type="button" id="findModelImages" data-t="findImage">Gerätebilder suchen</button>
+            <div id="imageStatus" role="status"></div><div id="imageResults" data-aria="images" aria-label="Gerätebilder auswählen"></div>
+          </div>
+          <label><span data-t="model">Modell</span><input id="model" required maxlength="120" data-placeholder="modelExample" placeholder="z. B. iPhone 4"></label>
+          <label><span data-t="nickname">Spitzname</span><input id="nickname" maxlength="120"></label>
+          <label><span data-t="year">Kaufjahr</span><input id="year" type="number" min="1976" max="2100"></label>
+        </div>
+        <label><span data-t="notes">Notizen</span><textarea id="notes" maxlength="4000"></textarea></label>
+        <label><span data-t="imageUrl">Bildadresse (HTTPS)</span><input id="photo" type="url" placeholder="https://…"></label>
+        <label><span data-t="visibility">Sichtbarkeit</span><select id="visibility">
+          <option value="private" data-t="private">Privat</option><option value="public" data-t="public">Öffentlich</option></select></label>
+        <div class="row"><button class="primary" id="save" type="submit" data-t="save">Gerät speichern</button>
+          <button type="button" id="reset" data-t="reset">Eingabe leeren</button></div>
+      </form>
+    </div>
+    <div class="panel" id="savedPanel" hidden><h2 data-t="myDevices">Gespeicherte Geräte</h2><div id="devices" class="grid"></div></div>
+  </section>
+  <section id="time-machine" hidden><div class="panel">
+    <h2>Snow Time Machine</h2><p data-t="versionsIntro">Hier findest du die gespeicherten Versionen der Website.</p>
+    <button type="button" id="loadVersions" class="primary" data-t="versions">Versionen ansehen</button>
+    <div id="versions" class="history" aria-live="polite"></div>
+    <button type="button" id="moreVersions" hidden data-t="more">Weitere Versionen laden</button>
+    <p class="muted" data-t="restore">Öffne für die Wiederherstellung das Entwickler-Tool.</p><a class="action" href="/editor" target="_top" data-t="editor">Entwickler-Tool</a>
+  </div></section>
+  <section id="snowos-update" hidden><div class="panel"><h2 data-t="diagnostics">Softwareaktualisierung und Systemdiagnose</h2>
+    <button class="primary" id="check" data-t="check">Jetzt nach Updates und Fehlern suchen</button>
+    <a class="action" href="/updates" data-t="history">Veröffentlichungsverlauf</a>
+    <p id="health" role="status"></p><div id="checks"></div>
+  </div></section>
+</main>
+</body>
+</html>

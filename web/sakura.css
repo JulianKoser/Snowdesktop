@@ -1,0 +1,204 @@
+/* MARK: SnowDesktop — Sakura Aqua. Shared by both hosting frontends. */
+body.snow-desktop{--sakura-ink:#172e61;color:var(--sakura-ink);font-family:'Lucida Grande','Helvetica Neue',Arial,sans-serif}
+.snow-desktop #wallpaper{background:#3b5591 url('/assets/tokyo-sakura.webp') center center/cover no-repeat!important;filter:none!important}
+.snow-desktop #wallpaper:before,.snow-desktop #wallpaper:after{display:none!important}
+.snow-desktop #stars{opacity:.35}
+.snow-desktop .menu{height:30px!important;min-height:30px;background:linear-gradient(#fdfdffed,#dce5f5ed 54%,#bbc9e2e8)!important;color:#12213c!important;border-bottom:1px solid #7488af;box-shadow:0 1px 5px #122e6d55;font-size:13px;backdrop-filter:blur(18px)}
+.snow-desktop .menu button,.snow-desktop .menu a{color:#12213c!important}
+.snow-desktop .menu .brand{font-weight:750;letter-spacing:-.3px}
+.snow-desktop #brandSymbol{color:#1980d6;text-shadow:0 1px white}
+.snow-desktop .desktop{padding:96px 4vw 145px;align-items:flex-start;min-height:100dvh}
+.snow-desktop .intro{position:absolute;top:118px;left:3vw;width:285px;max-width:23vw;color:#fff;text-shadow:0 2px 15px #233e86}
+.snow-desktop .intro .eyebrow{display:none}
+.snow-desktop .intro h1{font:italic 600 clamp(29px,3.1vw,51px)/1.1 Georgia,serif;letter-spacing:-1.3px;color:#fff;margin:0 0 10px}
+.snow-desktop .intro p{font:italic 14px/1.5 'Helvetica Neue',Arial,sans-serif;color:#fff}
+.snow-desktop .window{display:flex;flex-direction:column;width:min(1040px,69vw)!important;max-width:none!important;height:min(720px,calc(100dvh - 230px));min-height:440px;margin:0 4vw 0 auto!important;border:1px solid #f5f7ff!important;border-radius:20px!important;background:linear-gradient(125deg,#e3eaffed,#d8e0f9d9 60%,#dddff8e3)!important;box-shadow:0 18px 58px #0d286754,0 0 0 1px #899ccb,inset 0 1px 2px white!important;backdrop-filter:blur(24px);overflow:hidden}
+.snow-desktop .window.minimized{display:none!important}
+.snow-desktop .window.expanded{position:fixed;inset:70px 20px 118px!important;width:calc(100vw - 40px)!important;height:calc(100dvh - 188px)!important;min-height:0;max-height:none;margin:0!important;transform:none!important;z-index:20}
+.snow-desktop .titlebar{height:40px;min-height:40px;flex:none;background:linear-gradient(#fafbff,#d6def0 52%,#bcc9e5)!important;border-bottom:1px solid #97a9cd!important;box-shadow:inset 0 1px 2px white!important;color:#1a2e55!important;font-size:16px;font-weight:650;position:relative}
+.snow-desktop .lights{display:flex!important;gap:9px!important;left:15px!important;align-items:center}
+.snow-desktop .lights .light{width:18px!important;height:18px!important;min-width:18px!important;border-radius:50%!important;border:1px solid #aa6763!important;background:radial-gradient(ellipse at 40% 20%,#ffded6,#ff756b 45%,#e9453a 75%,#be3329)!important;box-shadow:inset 0 1px 2px white,0 1px 1px #ffffffcc!important;position:relative}
+.snow-desktop .lights .light:before{content:'';position:absolute;inset:-6px}
+.snow-desktop .lights .yellow{border-color:#b58b35!important;background:radial-gradient(ellipse at 40% 20%,#fff8c1,#f4ce60 45%,#e6ad2b 80%)!important}
+.snow-desktop .lights .green{border-color:#548b4f!important;background:radial-gradient(ellipse at 40% 20%,#d3f1b9,#8bce73 45%,#4aab45 80%)!important}
+.snow-desktop .toolbar{height:66px;min-height:66px;flex:none;justify-content:center;background:linear-gradient(#e6ecf9b3,#c7d3ed80)!important;padding:10px 8%!important;border-bottom:1px solid #b0bfe04d}
+.snow-desktop .tabnav{display:flex;gap:0!important;width:100%;border-radius:13px;box-shadow:0 5px 12px #5775b22b;overflow:hidden;border:1px solid #b0c1e5}
+.snow-desktop .tabnav button{display:flex;align-items:center;justify-content:center;gap:10px;flex:1;border:0!important;border-right:1px solid #abbad9!important;border-radius:0!important;padding:9px 14px!important;min-height:38px;font-size:15px!important;font-weight:600;color:#253d69!important;background:linear-gradient(#fffef9de,#e5eafa 45%,#c0cde8)!important;text-shadow:0 1px #fff}
+.snow-desktop .tabnav button:last-child{border-right:0!important}
+.snow-desktop .tabnav button.active{color:white!important;text-shadow:0 1px #2453a7;background:linear-gradient(#cce7ff,#75b5ff 45%,#2670ea 52%,#438cf4)!important;box-shadow:inset 0 1px 2px white,inset 0 -1px 2px #3563ad}
+.snow-desktop .tab-symbol{display:inline-flex;width:22px;height:22px}
+.snow-desktop .tab-symbol svg,.snow-desktop .icon svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.snow-desktop .window>.content{flex:1;min-height:0;height:auto!important;max-height:none!important;overflow:hidden!important;background:transparent!important}
+.snow-desktop .app-panel.embedded-page,.snow-desktop .embedded-view{height:100%;min-height:0!important;padding:0!important;background:transparent!important}
+.snow-desktop .custom-frame{display:block;width:100%;height:100%!important;min-height:0!important;border:0;background:transparent!important}
+.snow-desktop .footer{flex:none;min-height:26px;padding:5px 14px!important;font-size:10px;color:#607397;background:#dce5f7b0!important;border-top:1px solid #b8c9e9}
+.snow-desktop .footer a{color:#385789}
+.snow-desktop .hint{display:none!important}
+.snow-desktop .dock-wrap{bottom:16px!important;z-index:40}
+.snow-desktop .dock{gap:22px!important;padding:8px 34px 13px!important;min-height:105px;border:1px solid #f6f9ff;border-radius:28px;background:linear-gradient(#eaf2ffb0,#aebfe68c 53%,#e9eeffd9)!important;box-shadow:inset 0 2px 4px white,0 6px 30px #193f8b66;backdrop-filter:blur(20px)}
+.snow-desktop .dock:before,.snow-desktop .dock:after{display:none!important}
+.snow-desktop .dock button{min-width:76px;padding:0 5px!important}
+.snow-desktop .dock .icon{width:65px!important;height:65px!important;display:flex;align-items:center;justify-content:center;padding:12px;border-radius:17px!important;background:linear-gradient(#eaf4ff,#91c9f7 48%,#508de0 52%,#c2e4ff)!important;border:1px solid #edf8ff;box-shadow:inset 0 1px 3px white,0 3px 7px #37599177;color:#fff;text-shadow:none}
+.snow-desktop .dock .icon[data-kind="about"]{border-radius:50%!important;background:linear-gradient(#bbf0ff,#4fb7f7 45%,#0572cf 52%,#51b9f8)!important}
+.snow-desktop .dock-label{color:#122c59!important;text-shadow:0 1px #fff!important;font-size:13px;font-weight:600;max-width:100px;margin-top:5px}
+.snow-desktop #siteAnnouncement{top:52px;font-size:11px;max-width:75vw;opacity:.94}
+.snow-desktop #appleNewsTicker{top:30px;font-size:10px;background:#d4def1a6;backdrop-filter:blur(10px)}
+/* MARK: Functional community layout matching the approved window. */
+html:has(body.snow-community){background:transparent!important}
+body.snow-community{font:14px/1.5 'Helvetica Neue',Arial,sans-serif;color:#192d5c!important;background:linear-gradient(120deg,#eef2ff7a,#e5eafa5c)!important;--muted:#4d628c;--blue:#2966bd;--line:#a5b8dc55;min-height:100vh}
+.snow-community .community-header{height:32px;padding:0 28px;background:transparent!important;border:0;font-size:12px;justify-content:flex-end}
+.snow-community .community-header .wordmark{display:none}
+.snow-community main{position:relative;padding:12px 40px 18px;min-height:calc(100vh - 32px)}
+.snow-community .hero{display:block;padding:8px 0 24px;border:0;background:none!important}
+.snow-community .hero .eyebrow{display:none}
+.snow-community h1{font:700 clamp(27px,4.1vw,44px)/1.12 Georgia,serif;letter-spacing:-1.3px;color:#1c3268!important;margin:0 0 18px}
+.snow-community .hero h1:before{content:'♧';display:inline-block;margin-right:14px;font:38px Georgia;color:#70a1df}
+.snow-community .hero p{font-size:15px;color:#354c77!important}
+.snow-community .community-search-row{display:flex;gap:18px;align-items:center;margin:0 0 18px}
+.snow-community .search{flex:1;min-width:0;min-height:42px;border-radius:24px!important;padding:8px 16px;background:linear-gradient(#fbfcffe0,#e6ebf9d9)!important;border:1px solid #a4b6db;box-shadow:inset 0 1px 3px #4c6ba922,0 2px 5px #4c6ba922}
+.snow-community .search input{font-size:14px;color:#293f69;min-width:0}
+.snow-community .primary{border-radius:24px!important;min-height:42px;padding:8px 23px;border:1px solid #7399d3;background:linear-gradient(#bce0ff,#73b6ff 45%,#2876eb 52%,#3984ef)!important;box-shadow:inset 0 1px 2px white,0 2px 5px #5974a64d;color:#fff!important;font-weight:600;text-shadow:0 1px #3d65a2}
+.snow-community .layout{display:block;min-height:0}
+.snow-community .sidebar{padding:0;border:0}
+.snow-community .sidebar nav{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 15px}
+.snow-community .sidebar nav button{border:1px solid #bdcdec;border-radius:22px;min-height:34px;padding:6px 12px;background:linear-gradient(#fcfdffdb,#e5edffb3);color:#234777;font-size:12px;box-shadow:inset 0 1px white,0 3px 7px #647daa19}
+.snow-community .sidebar nav button.active{background:linear-gradient(#b7dbff,#8ebff4);color:#173d75}
+.snow-community .sidebar #filters{gap:12px;margin:0 0 16px}
+.snow-community .sidebar #filters button{background:none;border:0;box-shadow:none;padding:4px 0;min-height:28px;border-radius:0;font-size:11px;color:#60779c}
+.snow-community .sidebar #filters button.active{border-bottom:2px solid #7a9bd3;color:#224679}
+.snow-community .sidebar h2{font-size:17px;font-weight:650;text-transform:none;letter-spacing:0;color:#1b3263;margin:4px 0 12px}
+.snow-community .community-note{border:0;padding:0;margin:0;font-size:11px}
+.snow-community .community-note strong,.snow-community .community-note p{display:none}
+.snow-community .community-note button{padding:5px 0}
+.snow-community .feed{padding:13px 0 0;width:calc(100% - 180px);min-width:0}
+.snow-community .feed-heading{border:0;margin:0 0 12px;padding:0}
+.snow-community .feed-heading h2{font-size:18px;color:#1c3268}
+.snow-community .feed-heading>span{font-size:11px}
+.snow-community .thread-row{border:1px solid #c4d2f0;background:linear-gradient(130deg,#f8faffd9,#e9efffbd)!important;border-radius:19px;margin:12px 0;padding:17px 18px!important;box-shadow:inset 0 1px white,0 4px 10px #496ba42b;position:relative}
+.snow-community .thread-title{font-size:15px;color:#192e59!important}
+.snow-community .meta{font-size:10px;color:#52688f}
+.snow-community .tags{margin-top:7px}
+.snow-community .tag{background:#dce9ffb3;border:0;border-radius:9px;color:#4f6e9c}
+.snow-community .counts{min-width:40px;font-size:10px;color:#5775a2}
+.snow-community .counts b{font-size:20px;color:#4b6b9e}
+.snow-community .snow-fox{position:absolute;right:5px;bottom:25px;width:215px;max-height:280px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 7px 8px #677fc53d)}
+.snow-community main>footer{padding:18px 0 0;background:none!important;border:0;color:#667c9c;font-size:10px;text-align:left;max-width:calc(100% - 180px)}
+.snow-community dialog{border:1px solid #bac8e9;border-radius:20px;background:linear-gradient(#f4f7ff,#e1e9fb);color:#203763;box-shadow:0 25px 80px #19325b55}
+.snow-community .question,.snow-community .answer{background:#f3f6ffb3;border-color:#becdeb;border-radius:18px;padding:18px}
+/* MARK: iPhone layout and accessible controls. */
+@media(max-width:1050px){.snow-desktop .intro{top:76px;max-width:90vw;width:auto}.snow-desktop .intro h1{font-size:30px}.snow-desktop .intro p{display:none}.snow-desktop .desktop{padding:135px 18px 130px}.snow-desktop .window{width:100%!important;margin:0!important;height:calc(100dvh - 265px);min-height:360px}.snow-community main{padding:10px 28px 18px}.snow-community .feed{width:calc(100% - 150px)}.snow-community .snow-fox{width:185px}.snow-desktop .window.expanded{inset:65px 12px 115px!important;width:calc(100vw - 24px)!important;height:calc(100dvh - 180px)!important}}
+@media(max-width:700px){.snow-desktop .menu{height:44px!important;min-height:44px;padding:0 10px!important;gap:7px}.snow-desktop #menuHome{display:none}.snow-desktop #clock{font-size:10px}.snow-desktop .menu .brand{font-size:12px}.snow-desktop .menu .right{gap:4px}.snow-desktop #accountMenu,.snow-desktop #globe{min-width:34px;min-height:34px}.snow-desktop #appleNewsTicker{top:44px}.snow-desktop #siteAnnouncement{top:65px;max-width:90vw;padding:4px 12px}.snow-desktop .intro{display:none!important}.snow-desktop .desktop,body.snow-desktop.community-active .desktop{padding:100px 8px calc(110px + env(safe-area-inset-bottom))!important;height:100dvh;min-height:540px}.snow-desktop .window,body.snow-desktop.community-active .window{height:100%!important;min-height:0!important;width:100%!important;border-radius:16px!important;margin:0!important}.snow-desktop .titlebar{min-height:39px;height:39px;font-size:13px}.snow-desktop .lights{gap:12px!important}.snow-desktop .lights .light{height:16px!important;width:16px!important;min-width:16px!important}.snow-desktop .toolbar{height:55px;min-height:55px;padding:6px 10px!important}.snow-desktop .tabnav button{font-size:12px!important;padding:7px 5px!important;min-height:40px;gap:5px}.snow-desktop .tab-symbol{height:17px;width:17px}.snow-desktop .footer{font-size:9px;min-height:22px}.snow-desktop .dock-wrap{bottom:calc(10px + env(safe-area-inset-bottom))!important}.snow-desktop .dock{gap:16px!important;padding:7px 18px 10px!important;min-height:84px;border-radius:24px}.snow-desktop .dock button{min-width:55px}.snow-desktop .dock .icon{height:48px!important;width:48px!important;padding:8px;border-radius:13px!important}.snow-desktop .dock-label{font-size:10px}.snow-community .community-header{height:26px;padding:0 16px}.snow-community main{padding:8px 17px 12px;min-height:calc(100vh - 26px)}.snow-community .hero{padding:4px 0 19px}.snow-community h1{font-size:30px;letter-spacing:-1px;margin-bottom:12px}.snow-community .hero h1:before{display:none}.snow-community .hero p{font-size:13px;line-height:1.5}.snow-community .community-search-row{gap:7px;flex-wrap:wrap}.snow-community .search{min-width:150px;min-height:44px}.snow-community .search input{font-size:16px}.snow-community #ask{font-size:12px;min-height:44px;padding:8px 13px}.snow-community #ask span{display:none}.snow-community .sidebar nav{gap:6px}.snow-community .sidebar nav button{min-height:40px;font-size:11px;padding:6px 10px}.snow-community .sidebar #filters{gap:10px}.snow-community .sidebar #filters button{min-height:36px}.snow-community .sidebar h2{font-size:15px}.snow-community .feed{width:100%;padding-top:15px}.snow-community .feed-heading h2{font-size:17px}.snow-community .thread-row{padding:14px!important;border-radius:16px}.snow-community .snow-fox{position:relative;display:block;width:130px;max-height:150px;margin:-3px 0 0 auto;right:auto;bottom:auto}.snow-community main>footer{max-width:100%;padding:0 0 10px;font-size:9px}.snow-community dialog{max-width:calc(100vw - 20px)}.snow-desktop .window.expanded{inset:80px 8px 110px!important;width:calc(100vw - 16px)!important;height:calc(100dvh - 190px)!important}}
+@media(prefers-reduced-motion:reduce){.snow-desktop *{animation:none!important;transition:none!important}}
+html[data-color-mode="dark"] body.snow-community{background:#172b4aeb!important;color:#e4ebff!important;--muted:#b5c6e5}
+html[data-color-mode="dark"] .snow-community h1,html[data-color-mode="dark"] .snow-community .sidebar h2,html[data-color-mode="dark"] .snow-community .feed-heading h2{color:#e3eaff!important}
+html[data-color-mode="dark"] .snow-community .hero p{color:#c7d6f3!important}
+/* Override the older theme's desktop offsets and form chrome. */
+body.snow-desktop main.desktop{position:fixed!important;inset:0!important;display:block!important;height:100dvh!important;min-height:0!important;padding:96px 4vw 145px!important;justify-content:flex-start!important}
+.snow-community .sidebar,.snow-community .layout,.snow-community #filters,.snow-community #categories{background:transparent!important}
+.snow-community .search input{padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;min-height:24px!important}
+.snow-community .hero h1:before{content:'';width:38px;height:34px;vertical-align:middle;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 36' fill='%23739fdc'%3E%3Ccircle cx='20' cy='10' r='6'/%3E%3Ccircle cx='7' cy='13' r='4'/%3E%3Ccircle cx='33' cy='13' r='4'/%3E%3Cpath d='M10 34V26a10 10 0 0120 0v8zM0 30v-7a7 7 0 0110-6v13zM30 30V17a7 7 0 0110 6v7z'/%3E%3C/svg%3E")}
+.snow-community .snow-fox{position:fixed;right:10px;bottom:10px;width:190px}
+.snow-community .hero{padding:5px 0 18px!important}
+.snow-community .sidebar #filters{margin-bottom:10px}
+.snow-community .sidebar #categories{margin-bottom:8px}
+.snow-community .community-note{margin:0!important;padding:0!important}
+.snow-community .feed-heading{margin-bottom:8px}
+.snow-community .empty{padding:20px 8px}
+@media(max-width:1050px){body.snow-desktop main.desktop{padding:130px 18px 125px!important}.snow-community .snow-fox{width:165px}}
+@media(max-width:700px){body.snow-desktop main.desktop,body.snow-desktop.community-active main.desktop{padding:100px 8px calc(110px + env(safe-area-inset-bottom))!important;min-height:540px!important}.snow-community .snow-fox{position:relative;right:auto;bottom:auto;width:130px}}
+.snow-desktop .intro{top:118px!important;left:3vw!important}
+.snow-desktop .window{height:min(720px,calc(100dvh - 230px))!important;max-height:none!important}
+@media(max-width:1050px){.snow-desktop .intro{top:76px!important}.snow-desktop .window{height:calc(100dvh - 265px)!important}}
+@media(max-width:700px){.snow-desktop .window,body.snow-desktop.community-active .window{height:100%!important}}
+/* Keep mobile windows above the dock; fixed positioning uses explicit insets. */
+.snow-desktop #siteAnnouncement{top:64px!important}
+@media(max-width:700px){.snow-desktop #siteAnnouncement{top:78px!important}.snow-desktop #mainWindow,.snow-desktop #mainWindow.expanded,body.snow-desktop.community-active #mainWindow{position:fixed!important;inset:108px 8px calc(110px + env(safe-area-inset-bottom))!important;width:auto!important;height:auto!important;min-height:0!important;max-height:none!important}}
+/* MARK: Readable news strip and complete Sakura dark palette. */
+.snow-desktop #appleNewsTicker{height:38px!important;min-height:38px!important;font-size:14px!important;line-height:1.4;align-items:center;padding:6px 14px!important;color:#172e51;background:#edf3ffed}
+.snow-desktop #appleNewsTicker a{font-size:inherit!important;color:inherit}
+.snow-desktop #appleNewsTicker .apple-news-badge,.snow-desktop #appleNewsTicker .apple-news-label{font-size:12px!important;color:inherit}
+.snow-desktop #siteAnnouncement{top:74px!important}
+html[data-color-mode=dark] body.snow-desktop{--sakura-ink:#edf4ff}
+html[data-color-mode=dark] .snow-desktop .menu,html[data-color-mode=dark] .snow-desktop .titlebar{background:linear-gradient(#304762,#1b2e48)!important;color:#f3f7ff!important;text-shadow:none!important;border-color:#58718f!important;box-shadow:inset 0 1px #ffffff18!important}
+html[data-color-mode=dark] .snow-desktop .menu button,html[data-color-mode=dark] .snow-desktop .menu a{color:#f3f7ff!important}
+html[data-color-mode=dark] .snow-desktop .window{background:#172841f5!important;border-color:#68809c!important}
+html[data-color-mode=dark] .snow-desktop .toolbar,html[data-color-mode=dark] .snow-desktop .footer{background:#20344e!important;color:#d1def0!important;border-color:#506783!important}
+html[data-color-mode=dark] .snow-desktop .footer a{color:#bcdcff!important}
+html[data-color-mode=dark] .snow-desktop .tabnav button{background:linear-gradient(#354c68,#253b56)!important;color:#eff5ff!important;text-shadow:none!important;border-color:#627b9b!important}
+html[data-color-mode=dark] .snow-desktop .tabnav button.active{background:linear-gradient(#326da9,#204c7c)!important;color:#fff!important}
+html[data-color-mode=dark] .snow-desktop #appleNewsTicker{background:#162b43f5!important;color:#edf4ff!important;border-color:#526d8c!important}
+html[data-color-mode=dark] .snow-desktop .dock{background:linear-gradient(#314865ed,#1a2d49ed)!important;border-color:#6d83a1;box-shadow:inset 0 1px #ffffff30,0 6px 30px #0007}
+html[data-color-mode=dark] .snow-desktop .dock-label{color:#f0f6ff!important;text-shadow:0 1px #102139!important}
+html[data-color-mode=dark] .snow-community .thread-row,html[data-color-mode=dark] .snow-community .question,html[data-color-mode=dark] .snow-community .answer,html[data-color-mode=dark] .snow-community dialog{background:#203550!important;color:#edf4ff!important;border-color:#58718e!important;box-shadow:0 3px 12px #0003}
+html[data-color-mode=dark] .snow-community .thread-title,html[data-color-mode=dark] .snow-community .counts b{color:#eff5ff!important}
+html[data-color-mode=dark] .snow-community .meta,html[data-color-mode=dark] .snow-community .counts,html[data-color-mode=dark] .snow-community main>footer,html[data-color-mode=dark] .snow-community .feed-heading>span{color:#bdcde2!important}
+html[data-color-mode=dark] .snow-community .search,html[data-color-mode=dark] .snow-community .sidebar nav button,html[data-color-mode=dark] .snow-community .tag{background:#2b4361!important;color:#edf4ff!important;border-color:#69819e!important;text-shadow:none!important;box-shadow:none}
+html[data-color-mode=dark] .snow-community .sidebar nav button.active{background:#365f8e!important;color:#fff!important}
+html[data-color-mode=dark] .snow-community .sidebar #filters button{color:#c2d7f1!important}
+html[data-color-mode=dark] .snow-community .sidebar #filters button.active{color:#fff!important;border-color:#9dcaff!important}
+html[data-color-mode=dark] .snow-community input,html[data-color-mode=dark] .snow-community textarea,html[data-color-mode=dark] .snow-community select{color:#f0f6ff!important;background-color:#182c45!important;border-color:#6a829d!important}
+html[data-color-mode=dark] .snow-community .search input{background:transparent!important;color:#f0f6ff!important}
+html[data-color-mode=dark] .snow-community ::placeholder{color:#b8cbe3!important;opacity:1}
+@media(max-width:700px){.snow-desktop #appleNewsTicker{height:44px!important;min-height:44px!important;font-size:14px!important;padding:7px 10px!important}.snow-desktop #siteAnnouncement{top:92px!important}.snow-desktop #mainWindow,.snow-desktop #mainWindow.expanded,body.snow-desktop.community-active #mainWindow{top:124px!important}}
+html[data-color-mode=dark] body.snow-community{--blue:#a8d0ff}
+html[data-color-mode=dark] .snow-community a,html[data-color-mode=dark] .snow-community button:not(.primary){color:#b8d9ff}
+html[data-color-mode=dark] .snow-community .body,html[data-color-mode=dark] .snow-community .question h2,html[data-color-mode=dark] .snow-community .dialog-top h2{color:#e6effb}
+html[data-color-mode=dark] .snow-community .body pre,html[data-color-mode=dark] .snow-community .replybar{background:#162a42;color:#e6effb;border-color:#58718e}
+
+/* MARK: iPhone Info panel scrolling fix - preserve independent Community and iPod scrolling */
+body.snow-desktop:not(.community-active) .window>.content:has(>.app-panel:not(.embedded-page)){overflow-x:hidden!important;overflow-y:auto!important;touch-action:pan-y!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;min-height:0!important;scrollbar-width:thin}
+body.snow-desktop:not(.community-active) .window>.content:has(>.app-panel:not(.embedded-page))>.app-panel{height:auto!important;min-height:100%!important;touch-action:pan-y!important}
+
+/* MARK: iOS Safari Info scroll repair v2: constrained flex scrollport and natural content height */
+body.snow-desktop:not(.community-active) #mainWindow:has(#panel:not(.embedded-page)){display:flex!important;flex-direction:column!important;overflow:hidden!important}
+body.snow-desktop:not(.community-active) #mainWindow:has(#panel:not(.embedded-page))>.content{flex:1 1 0px!important;height:0!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:scroll!important;overscroll-behavior:auto!important;-webkit-overflow-scrolling:touch!important;touch-action:auto!important;position:relative!important;contain:none!important}
+body.snow-desktop:not(.community-active) #mainWindow #panel:not(.embedded-page){height:max-content!important;min-height:100%!important;overflow:visible!important;touch-action:auto!important}
+body.snow-desktop:not(.community-active) #mainWindow #panel:not(.embedded-page) *{touch-action:auto}
+
+/* MARK: New tabs: comfortable touch scrolling */
+.snow-desktop #panel:not(.embedded-page) .tab-view{touch-action:pan-y!important;-webkit-overflow-scrolling:touch}
+.snow-desktop #panel:not(.embedded-page) .block-grid{padding-bottom:22px}
+
+/* MARK: Apple Museum responsive interface */
+.museum-head{padding:4px 0 10px}.museum-head h2{margin:0 0 8px}
+.museum-controls{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.museum-controls input,.museum-controls select{box-sizing:border-box;border:1px solid #a9bcd3;border-radius:9px;padding:11px 12px;background:#fff;color:#17293e;font:inherit;min-width:0;flex:1 1 180px}
+.museum-count{font-size:12px;opacity:.75;margin:8px 0}
+.museum-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;padding-bottom:28px}
+.museum-card{padding:16px;border:1px solid #bbcbde;border-radius:13px;background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(227,237,250,.95));color:#1e3045;box-shadow:0 2px 7px #173d5a12}
+.museum-card h3{margin:8px 0;font-size:17px}.museum-card p{font-size:14px;line-height:1.55;margin:6px 0 12px}.museum-card small{font-size:12px;opacity:.8}
+.museum-meta{font-size:11px;font-weight:700;letter-spacing:.06em;color:#416d9d}
+
+/* MARK: Unified Community and Support */
+.support-unified{margin-top:14px;padding:12px 15px;border:1px solid #aac3dc;border-radius:12px;background:rgba(224,239,255,.86);color:#233d5a;line-height:1.5}.support-unified strong{display:block;margin-bottom:3px}
+
+/* MARK: Mobile tabs accessibility */
+#tabnav{overflow-x:auto!important;overflow-y:hidden!important;max-width:100%!important;min-width:0!important;display:flex!important;flex-wrap:nowrap!important;-webkit-overflow-scrolling:touch;scrollbar-width:thin;touch-action:pan-x!important;overscroll-behavior-x:contain}
+#tabnav button{flex:0 0 auto!important;white-space:nowrap!important}
+.snow-all-tabs{display:none;border:1px solid #8aa9d3;border-radius:7px;background:linear-gradient(#fff,#cbdcf1);color:#234a77;font:inherit;padding:6px 10px;margin:5px auto;cursor:pointer}
+@media(max-width:850px){.snow-all-tabs{display:block!important}#tabnav.snow-expanded{flex-wrap:wrap!important;overflow:visible!important;max-height:none!important;justify-content:center!important}#tabnav.snow-expanded button{flex:0 1 auto!important}#dock{overflow-x:auto!important;max-width:100%!important;touch-action:pan-x!important}}
+
+
+/* MARK: iPhone Info panel scrolling fix - preserve independent Community and iPod scrolling */
+body.snow-desktop:not(.community-active) .window>.content:has(>.app-panel:not(.embedded-page)){overflow-x:hidden!important;overflow-y:auto!important;touch-action:pan-y!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;min-height:0!important;scrollbar-width:thin}
+body.snow-desktop:not(.community-active) .window>.content:has(>.app-panel:not(.embedded-page))>.app-panel{height:auto!important;min-height:100%!important;touch-action:pan-y!important}
+
+/* MARK: iOS Safari Info scroll repair v2: constrained flex scrollport and natural content height */
+body.snow-desktop:not(.community-active) #mainWindow:has(#panel:not(.embedded-page)){display:flex!important;flex-direction:column!important;overflow:hidden!important}
+body.snow-desktop:not(.community-active) #mainWindow:has(#panel:not(.embedded-page))>.content{flex:1 1 0px!important;height:0!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:scroll!important;overscroll-behavior:auto!important;-webkit-overflow-scrolling:touch!important;touch-action:auto!important;position:relative!important;contain:none!important}
+body.snow-desktop:not(.community-active) #mainWindow #panel:not(.embedded-page){height:max-content!important;min-height:100%!important;overflow:visible!important;touch-action:auto!important}
+body.snow-desktop:not(.community-active) #mainWindow #panel:not(.embedded-page) *{touch-action:auto}
+
+/* MARK: New tabs: comfortable touch scrolling */
+.snow-desktop #panel:not(.embedded-page) .tab-view{touch-action:pan-y!important;-webkit-overflow-scrolling:touch}
+.snow-desktop #panel:not(.embedded-page) .block-grid{padding-bottom:22px}
+
+
+.support-unified{margin-top:14px;padding:12px 15px;border:1px solid #aac3dc;border-radius:12px;background:rgba(224,239,255,.86);color:#233d5a;line-height:1.5}.support-unified strong{display:block;margin-bottom:3px}
+
+/* MARK: Mobile tabs accessibility */
+#tabnav{overflow-x:auto!important;overflow-y:hidden!important;max-width:100%!important;min-width:0!important;display:flex!important;flex-wrap:nowrap!important;-webkit-overflow-scrolling:touch;scrollbar-width:thin;touch-action:pan-x!important;overscroll-behavior-x:contain}
+#tabnav button{flex:0 0 auto!important;white-space:nowrap!important}
+.snow-all-tabs{display:none;border:1px solid #8aa9d3;border-radius:7px;background:linear-gradient(#fff,#cbdcf1);color:#234a77;font:inherit;padding:6px 10px;margin:5px auto;cursor:pointer}
+@media(max-width:850px){.snow-all-tabs{display:block!important}#tabnav.snow-expanded{flex-wrap:wrap!important;overflow:visible!important;max-height:none!important;justify-content:center!important}#tabnav.snow-expanded button{flex:0 1 auto!important}#dock{overflow-x:auto!important;max-width:100%!important;touch-action:pan-x!important}}
+.snow-all-tabs { min-height:44px; }
