@@ -186,3 +186,10 @@ body.desktop-tab { padding:0; }
 .desktop-tab .layout > .glass { border:0; border-radius:0; box-shadow:none; }
 .desktop-tab .feed-panel { align-self:stretch; }
 @media(max-width:700px) { .desktop-tab .layout { grid-template-rows:auto 1fr; } }
+
+/* MARK: macOS-inspired dark appearance */
+html[data-color-mode=dark]{color-scheme:dark;background:#202023;color:#ededf0}
+html[data-color-mode=dark] body{background:#202023;color:#ededf0}
+html[data-color-mode=dark] :is(.aqua-window,.glass,.titlebar,.sidebar,.dialog){background:linear-gradient(#38383c,#29292d)!important;color:#ededf0!important;border-color:#55555b!important;text-shadow:none!important}
+html[data-color-mode=dark] :is(input,textarea,select){background:#222225;color:#ededf0;border-color:#66666c}
+html[data-color-mode=dark] a{color:#8bc4ff}
