@@ -1,6 +1,6 @@
 // MARK: Community relationships, private conversations and in-app notifications
 const GROUPS = new Map([['Apple', '🍎'], ['Gaming', '🎮'], ['Anime', '🌸']]);
-const SOCIAL = new Set(['/friends', '/friend', '/groups', '/group', '/messages', '/message', '/notifications', '/notifications/read', '/history']);
+const SOCIAL = new Set(['/friends', '/friend', '/groups', '/group', '/messages', '/message', '/notifications', '/notifications/read', '/history', '/chat-read']);
 const json = value => Response.json(value, { headers: { 'cache-control': 'private, no-store' } });
 const fail = (message, status) => { throw Object.assign(new Error(message), {status}); };
 const list = async (db, sql, ...args) => (await db.prepare(sql).bind(...args).all()).results;
@@ -84,7 +84,8 @@ export async function socialRoute(route, req, db, uid, rights, readBody) {
         if (!peer) fail('Konto nicht gefunden.',404);
         const before=url.searchParams.get('before')||'9999';
         const messages=await list(db,'SELECT m.id,f.handle,m.body,m.created_at,m.sender FROM community_messages m JOIN forum_profiles f ON f.user_id=m.sender WHERE ((m.sender=? AND m.recipient=?) OR (m.sender=? AND m.recipient=?)) AND m.created_at<? ORDER BY m.created_at DESC,m.id DESC LIMIT 100',uid,peer.user_id,peer.user_id,uid,before);
-        return json({messages:messages.reverse().map(({sender,...m})=>({...m,mine:sender===uid})),more:messages.length===100});
+        const unread=await one(db,"SELECT COUNT(*) count FROM community_notifications WHERE user_id=? AND actor=? AND kind='message' AND seen=0",uid,peer.user_id);
+        return json({unread:Number(unread?.count||0),messages:messages.reverse().map(({sender,...m})=>({...m,mine:sender===uid})),more:messages.length===100});
       }
       const conversations=await list(db,'SELECT handle,body,created_at FROM (SELECT f.handle,m.body,m.created_at,ROW_NUMBER() OVER (PARTITION BY f.user_id ORDER BY m.created_at DESC,m.id DESC) AS line FROM community_messages m JOIN forum_profiles f ON f.user_id=CASE WHEN m.sender=? THEN m.recipient ELSE m.sender END WHERE m.sender=? OR m.recipient=?) x WHERE line=1 ORDER BY created_at DESC LIMIT 100',uid,uid,uid);
       return json({conversations});
@@ -93,8 +94,12 @@ export async function socialRoute(route, req, db, uid, rights, readBody) {
   }
   if (req.method!=='POST') fail('Methode nicht erlaubt.',405);
   if (req.headers.get('origin')!==url.origin || !/^application\/json(?:;|$)/i.test(req.headers.get('content-type')||'')) fail('Ungültige Anfrage.',403);
-  if (rights.banned && !['/notifications/read'].includes(route)) fail('Dein Community-Schreibzugang ist gesperrt.',403);
+  if (rights.banned && !['/notifications/read','/chat-read'].includes(route)) fail('Dein Community-Schreibzugang ist gesperrt.',403);
   const b=await readBody(req,24000),time=new Date().toISOString();
+  if (route==='/chat-read') {
+    await db.prepare("UPDATE community_notifications SET seen=1 WHERE user_id=? AND kind='message' AND actor=(SELECT user_id FROM forum_profiles WHERE handle=? COLLATE NOCASE)").bind(uid,String(b.handle||'').slice(0,60)).run();
+    return json({ok:true});
+  }
   if (route==='/notifications/read') {
     await db.prepare('UPDATE community_notifications SET seen=1 WHERE user_id=? AND seen=0').bind(uid).run();
     return json({ok:true});

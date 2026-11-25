@@ -438,12 +438,13 @@ async function messages(state) {
   const messageRow=msg=>stack(el('strong','',msg.mine?t('you'):msg.handle),para(msg.body),el('small','byline',date(msg.created_at)));
   const chronological=data.messages||[];
   const seen=new Set(chronological.map(m=>m.id));
+  if(data.unread)api('/chat-read',{handle:state.handle}).catch(()=>{});
   let refreshing=false;
   const timer=setInterval(async()=>{
     if(!stream.isConnected){clearInterval(timer);return;}
     if(document.hidden||refreshing)return;
     refreshing=true;
-    try{const latest=await api('/messages?'+qp({handle:state.handle}));for(const m of latest.messages||[]){if(!seen.has(m.id)){seen.add(m.id);stream.append(messageRow(m));}}}catch(error){$('status').textContent=error.message;}finally{refreshing=false;}
+    try{const latest=await api('/messages?'+qp({handle:state.handle}));if(latest.unread)await api('/chat-read',{handle:state.handle});for(const m of latest.messages||[]){if(!seen.has(m.id)){seen.add(m.id);stream.append(messageRow(m));}}}catch(error){$('status').textContent=error.message;}finally{refreshing=false;}
   },5000);
   stream.append(...chronological.map(messageRow));
   let oldest=chronological[0]?.created_at;
