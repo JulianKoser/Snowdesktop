@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {PGlite} from '@electric-sql/pglite';
+import {localDB} from './local-db.mjs';
+import {postgresSchema} from './prepare-postgres-schema.mjs';
+import {postgresReplicationSchema} from '../portable/replication-schema.js';
+import {postgresDB} from '../portable/postgres-db.js';
+import {applyChange,transferPending} from '../portable/replication-engine.js';
+const pg=new PGlite();
+try{
+ for(const sql of [...postgresSchema(),...postgresReplicationSchema()])await pg.exec(sql);
+ const remote=postgresDB((sql,args)=>pg.query(sql,args),statements=>pg.transaction(async tx=>{const result=[];for(const s of statements)result.push(await tx.query(s.sql,s.args));return result}));
+ const local=localDB();
+ await local.prepare("INSERT INTO auth_users(id,name,role,created_at,updated_at) VALUES ('pk:owner','Julian','owner','now','now')").run();
+ await local.prepare("INSERT INTO forum_profiles VALUES ('pk:owner','Julian','now')").run();
+ await local.prepare("INSERT INTO forum_posts(id,user_id,title,body,created_at,updated_at) VALUES ('post','pk:owner','Title','Work post','now','now')").run();
+ const down={prepare(){throw Error('simulated outage')}};
+ await assert.rejects(transferPending(local,down));assert.ok((await local.prepare('SELECT COUNT(*) AS n FROM snow_sync_outbox').first()).n>0);
+ assert.equal((await transferPending(local,remote)).status,'caught-up');assert.equal((await remote.prepare("SELECT body FROM forum_posts WHERE id='post'").first()).body,'Work post');
+ assert.equal((await remote.prepare('SELECT COUNT(*) AS n FROM snow_sync_outbox').first()).n,0,'no echo');
+ await remote.prepare("UPDATE forum_posts SET body='Neon edit' WHERE id='post'").run();
+ const event=await remote.prepare("SELECT * FROM snow_sync_outbox WHERE table_name='forum_posts'").first();
+ assert.equal((await transferPending(remote,local)).status,'caught-up');assert.equal((await local.prepare("SELECT body FROM forum_posts WHERE id='post'").first()).body,'Neon edit');assert.equal(await applyChange(local,event),'duplicate');
+ await local.prepare("UPDATE forum_posts SET body='Local while disconnected' WHERE id='post'").run();
+ await remote.prepare("UPDATE forum_posts SET body='Remote while disconnected' WHERE id='post'").run();
+ assert.equal((await transferPending(local,remote)).status,'conflict');assert.equal((await remote.prepare("SELECT body FROM forum_posts WHERE id='post'").first()).body,'Remote while disconnected');
+ assert.equal((await transferPending(remote,local)).status,'conflict');assert.equal((await local.prepare("SELECT body FROM forum_posts WHERE id='post'").first()).body,'Local while disconnected');
+ await local.prepare("INSERT INTO forum_posts(id,user_id,title,body,created_at,updated_at) VALUES ('delete-test','pk:owner','Delete','body','now','now')").run();
+ const created=await local.prepare("SELECT * FROM snow_sync_outbox WHERE table_name='forum_posts' AND entity_key='[\"delete-test\"]'").first();await applyChange(remote,created);
+ await local.prepare("DELETE FROM forum_posts WHERE id='delete-test'").run();const deleted=await local.prepare("SELECT * FROM snow_sync_outbox WHERE table_name='forum_posts' AND entity_key='[\"delete-test\"]'").first();await applyChange(remote,deleted);assert.equal(await remote.prepare("SELECT * FROM forum_posts WHERE id='delete-test'").first(),null);assert.equal(await applyChange(remote,created),'duplicate','stale event cannot resurrect a deleted post');
+ console.log('Passed: SQLite → Postgres → SQLite, outage recovery, no echo, duplicate replay, conflict preservation, deletion and stale resurrection prevention.');
+}finally{await pg.close()}

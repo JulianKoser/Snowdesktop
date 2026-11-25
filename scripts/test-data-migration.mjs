@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import {localDB} from './local-db.mjs';
+import {dataSnapshot,snapshotTables,excludedTables} from '../portable/data-snapshot.js';
+import {importStatements} from './import-postgres-data.mjs';
+import {sharedEnvironment} from '../portable/shared-database.js';
+const {PGlite}=await import(process.env.PGLITE_MODULE||'@electric-sql/pglite');
+const source=localDB(),stamp=new Date().toISOString();
+const localEnv={DB:source};assert.equal(sharedEnvironment(localEnv),localEnv);
+assert.throws(()=>sharedEnvironment({...localEnv,SNOW_SHARED_DATABASE_READY:'1'}),'missing secret fails closed');
+assert.throws(()=>sharedEnvironment({...localEnv,SNOW_SHARED_DATABASE_READY:'1',NEON_DATABASE_URL:'https://untrusted.test'}));
+let connections=0;const remote={prepare(){throw Error('remote unavailable')}};
+const shared=sharedEnvironment({...localEnv,SNOW_SHARED_DATABASE_READY:'1',NEON_DATABASE_URL:'test'},()=>{connections++;return remote});
+assert.equal(sharedEnvironment(shared),shared);assert.equal(connections,1);
+assert.throws(()=>shared.DB.prepare('SELECT 1'),'no fallback to divergent local data');
+await source.prepare('CREATE TABLE IF NOT EXISTS site_owner_identity (id INTEGER PRIMARY KEY,user_id TEXT NOT NULL)').run();
+await source.prepare("INSERT INTO auth_users (id,name,role,created_at,updated_at) VALUES ('pk:owner','Julian','owner',?,?)").bind(stamp,stamp).run();
+await source.prepare("INSERT INTO auth_credentials VALUES ('credential','pk:owner','public-key',42,'[]',?,NULL)").bind(stamp).run();
+await source.prepare("INSERT INTO auth_sessions VALUES ('excluded-session','pk:owner',9999999999999)").run();
+await source.prepare("INSERT INTO auth_domains VALUES ('https://new.test','excluded-secret',123,?,'pk:owner')").bind(stamp).run();
+await source.prepare("INSERT INTO forum_profiles VALUES ('pk:owner','Julian',?)").bind(stamp).run();
+await source.prepare("INSERT INTO forum_posts (id,user_id,title,body,created_at,updated_at) VALUES ('question','pk:owner','Question','Keep this post',?,?)").bind(stamp,stamp).run();
+await source.prepare("INSERT INTO forum_moderators VALUES ('pk:owner','[\"posts\"]',?,'pk:owner')").bind(stamp).run();
+await source.prepare("INSERT INTO site_audit (id,created_at,actor,action,detail) VALUES (80,?,'pk:owner','test','{}')").bind(stamp).run();
+const snapshot=await dataSnapshot(source);
+assert.equal(Object.keys(snapshot.tables).length,snapshotTables.length);
+for(const table of excludedTables)assert.equal(snapshot.tables[table],undefined);
+assert.doesNotMatch(JSON.stringify(snapshot),/excluded-session|excluded-secret/);
+const pg=new PGlite();
+async function transfer(snapshot){return pg.transaction(async tx=>{for(const s of importStatements(snapshot))await tx.query(s.sql,s.args)})}
+try{
+ const malformed=structuredClone(snapshot);malformed.tables.forum_posts[0].user_id=null;
+ await assert.rejects(transfer(malformed));
+ assert.equal((await pg.query("SELECT to_regclass('public.auth_users') AS name")).rows[0].name,null,'failed import rolls back schema and data');
+ await transfer(snapshot);
+ for(const table of snapshotTables)assert.equal(Number((await pg.query(`SELECT count(*) AS n FROM ${table}`)).rows[0].n),snapshot.tables[table].length,table);
+ assert.equal((await pg.query('SELECT body FROM forum_posts')).rows[0].body,'Keep this post');
+ assert.equal((await pg.query('SELECT counter FROM auth_credentials')).rows[0].counter,42);
+ assert.equal((await pg.query('SELECT count(*) AS n FROM auth_sessions')).rows[0].n,0);
+ assert.equal((await pg.query("INSERT INTO site_audit(created_at,actor,action,detail) VALUES ('now','test','test','{}') RETURNING id")).rows[0].id,81,'sequences follow imported IDs');
+ await assert.rejects(transfer(snapshot),'refuse overwriting an existing application');
+ assert.equal((await pg.query('SELECT count(*) AS n FROM forum_posts')).rows[0].n,1);
+ const missing=structuredClone(snapshot);delete missing.tables.forum_posts;assert.throws(()=>importStatements(missing));
+ console.log('Migration passed: all durable tables, token exclusion, sequence reset, atomic rollback, existing-data protection.');
+}finally{await pg.close()}

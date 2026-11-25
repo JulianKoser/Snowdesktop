@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict';import fs from 'node:fs';import {localDB} from './local-db.mjs';
+const source=fs.readFileSync('dist/server/index.js','utf8');const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const env={DB:localDB(),OWNER_EMAIL:'owner@example.com'},origin='https://example.test';
+const headers={'oai-authenticated-user-id':'site-specific-owner','oai-authenticated-user-email':'owner@example.com',origin,'content-type':'application/json'};
+const call=(path,opts={})=>worker.fetch(new Request(origin+path,opts),env);
+let r=await call('/api/content');const initial=await r.json();assert.equal(initial.revision,0);assert.equal(initial.config.tabs.length,4);
+const germanLocale=await (await call('/api/session',{headers:{'cf-ipcountry':'DE'}})).json();assert.deepEqual(germanLocale.visitorLocale,{country:'DE',languages:['de']});
+const swissLocale=await (await call('/api/session',{headers:{'cf-ipcountry':'CH'}})).json();assert.deepEqual(swissLocale.visitorLocale,{country:'CH',languages:['de','fr','it']});
+const unknownLocale=await (await call('/api/session',{headers:{'cf-ipcountry':'XX'}})).json();assert.deepEqual(unknownLocale.visitorLocale,{country:'XX',languages:[]});
+assert.equal((await call('/editor')).status,200);assert.equal((await call('/editor.js')).status,403);assert.equal((await call('/api/editor')).status,403);
+assert.equal((await call('/api/editor',{headers:{...headers,'oai-authenticated-user-email':'visitor@example.com'}})).status,403);
+assert.equal((await call('/editor',{headers})).status,200);
+const config=structuredClone(initial.config);config.heading='Private draft';
+const write=(path,revision,c=config,h=headers)=>call(path,{method:'POST',headers:h,body:JSON.stringify({config:c,revision})});
+assert.equal((await write('/api/editor/save',0,config,{...headers,origin:'https://evil.test'})).status,403);
+assert.equal((await write('/api/editor/save',0,config,{'content-type':'application/json',origin})).status,403);
+assert.equal((await write('/api/editor/save',0)).status,200);
+assert.equal((await (await call('/api/content')).json()).config.heading,initial.config.heading);
+assert.equal((await (await call('/api/editor',{headers})).json()).config.heading,'Private draft');
+assert.equal((await write('/api/editor/save',0)).status,409);
+const bad=structuredClone(config);bad.tabs[1].links[0].url='javascript:alert(1)';assert.equal((await write('/api/editor/publish',1,bad)).status,400);
+assert.equal((await write('/api/editor/publish',1)).status,200);
+assert.equal((await (await call('/api/content')).json()).config.heading,'Private draft');
+config.heading='Another unpublished draft';assert.equal((await write('/api/editor/save',2)).status,200);assert.equal((await (await call('/api/content')).json()).config.heading,'Private draft');
+const versions=await (await call('/api/editor/versions',{headers})).json();assert.equal(versions.versions.length,4);assert.equal((await (await call('/api/editor/version?id=1',{headers})).json()).config.heading,'Private draft');
+console.log('Passed: owner-only access, CSRF, drafts, publication, conflicts and versions.');
+// MARK: Editor security and workflow regression coverage
+for(const path of ['/editor.html','/editor/']){
+ const anonymous=await call(path);assert.equal(anonymous.status,200);assert.match(await anonymous.text(),/Mit ChatGPT anmelden/);
+ const visitor=await call(path,{headers:{'oai-authenticated-user-id':'visitor','oai-authenticated-user-email':'visitor@example.com'}});assert.equal(visitor.status,403);assert.doesNotMatch(await visitor.text(),/id="editor"/);
+}
+assert.equal((await call('/api/editor/save',{method:'POST',headers:{...headers,'oai-authenticated-user-id':'different-identity'},body:JSON.stringify({config,revision:3})})).status,403);
+assert.equal((await call('/api/editor/save',{method:'POST',headers:{...headers,'oai-authenticated-user-id':''},body:JSON.stringify({config,revision:3})})).status,403);
+assert.equal((await call('/api/editor/unknown',{headers})).status,404);
+assert.equal((await call('/api/editor/save',{method:'POST',headers:{...headers,'content-type':'application/json-bad'},body:'{}'})).status,403);
+assert.equal((await call('/api/editor/save',{method:'POST',headers,body:'not json'})).status,400);
+assert.equal((await call('/api/editor/save',{method:'POST',headers,body:JSON.stringify({config:null,revision:3})})).status,400);
+const malformed=structuredClone(config);malformed.tabs[1].links=[null];assert.equal((await write('/api/editor/save',3,malformed)).status,400);
+const badTranslation=structuredClone(config);badTranslation.translations={de:{heading:{unexpected:true}}};assert.equal((await write('/api/editor/save',3,badTranslation)).status,400);
+const duplicate=structuredClone(config);duplicate.tabs[1].id=duplicate.tabs[0].id;assert.equal((await write('/api/editor/save',3,duplicate)).status,400);
+const unsafeColor=structuredClone(config);unsafeColor.accent='url(https://evil.test/x)';assert.equal((await write('/api/editor/save',3,unsafeColor)).status,400);
+assert.equal((await call('/api/editor/save',{method:'POST',headers,body:'x'.repeat(1510001)})).status,413);
+const equalSave=await write('/api/editor/save',3,config);assert.equal(equalSave.status,200);assert.equal((await equalSave.json()).revision,3);
+const initialVersion=await call('/api/editor/version?id=0',{headers});assert.equal((await initialVersion.json()).config.heading,initial.config.heading);
+assert.equal((await call('/api/editor/version?id=-1',{headers})).status,404);
+config.tabs.push({id:'my-function',title:'My function',icon:'＋',kind:'html',body:'<button>Private code v1</button><script>document.title="function"</script>'});
+assert.equal((await write('/api/editor/save',3,config)).status,200);
+assert.equal((await call('/functions/my-function?preview=1&revision=4')).status,403);
+assert.equal((await call('/functions/my-function')).status,404);
+let custom=await call('/functions/my-function?preview=1&revision=4',{headers});assert.equal(custom.status,200);assert.match(custom.headers.get('Content-Security-Policy'),/sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox;/);assert.doesNotMatch(custom.headers.get('Content-Security-Policy'),/allow-same-origin/);
+config.tabs.at(-1).body='<p>New private code v2</p>';assert.equal((await write('/api/editor/save',4,config)).status,200);
+custom=await call('/functions/my-function?preview=1&revision=4',{headers});assert.match(await custom.text(),/Private code v1/);
+assert.equal((await write('/api/editor/publish',5,config)).status,200);assert.match(await (await call('/functions/my-function')).text(),/New private code v2/);
+// Restore an old version as a draft without changing the publication.
+const historical=await (await call('/api/editor/version?id=1',{headers})).json();assert.equal((await write('/api/editor/save',6,historical.config)).status,200);assert.equal((await (await call('/api/content')).json()).config.tabs.at(-1).id,'my-function');
+// Closing and reopening a persistent local database retains both drafts and publication.
+const {mkdtempSync,rmSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');
+const directory=mkdtempSync(join(tmpdir(),'snow-editor-test-')),filename=join(directory,'durable.sqlite');
+const durable={DB:localDB(filename),OWNER_EMAIL:'owner@example.com'};
+const durableRequest=()=>new Request(origin+'/api/editor/save',{method:'POST',headers,body:JSON.stringify({config,revision:0})});
+assert.equal((await worker.fetch(durableRequest(),durable)).status,200);
+const reopened={DB:localDB(filename),OWNER_EMAIL:'owner@example.com'};
+assert.equal((await (await worker.fetch(new Request(origin+'/api/editor',{headers}),reopened)).json()).revision,1);
+assert.equal((await (await worker.fetch(new Request(origin+'/api/content'),reopened)).json()).revision,0);rmSync(directory,{recursive:true,force:true});
+assert.equal((await call('/api/editor/export.zip')).status,403);assert.equal((await call('/scripts/dev.mjs')).status,404);assert.equal((await call('/api/editor?editor-fixture=1')).status,403);
+console.log('Passed: private editor aliases, stable owner identity, malformed payload rejection, strict colors and links, unchanged-draft deduplication, immutable preview, sandboxed custom functions, private restoration, durable database reopening, and no preview identity in production.');
+// MARK: Builder migration, visibility, media, and published metadata
+const {normalizeConfig,DEFAULT_CONFIG}=await import('../web/model.js');
+const legacy={...structuredClone(DEFAULT_CONFIG),schemaVersion:1,news:{enabled:true,official:true,rumors:true,limit:8}};
+legacy.tabs.splice(1,0,{id:'news',title:'Apple News',icon:'◉',body:'',kind:'news'});
+legacy.tabs.find(t=>t.id==='discover').links.push({title:'Apple Newsroom',url:'https://www.apple.com/newsroom/'});
+legacy.translations={en:{'news.title':'Apple News','home.title':'My desktop'}};
+const migrated=normalizeConfig(legacy);assert.ok(Array.isArray(migrated.news.sources));assert.ok(!migrated.tabs.some(t=>t.kind==='news'));assert.ok(migrated.tabs.some(t=>t.id==='news'));assert.match(JSON.stringify(migrated),/newsroom/i);assert.equal(migrated.translations.en['home.title'],'My desktop');
+assert.equal((await call('/api/news')).status,200);
+const builder=normalizeConfig(DEFAULT_CONFIG);builder.title='My <title> & "site"';builder.seo.description='Description </head><script>alert(1)</script>';builder.seo.indexable=false;
+builder.appearance.windowWidth=1100;builder.appearance.fontSize=18;builder.clock.timeZone='Asia/Tokyo';builder.locale.default='ja';builder.locale.fallback='de';
+const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aN1cAAAAASUVORK5CYII=';
+builder.media=[{id:'photo',name:'Photo',data:png},{id:'unused',name:'Unused',data:png}];
+builder.tabs.push({id:'builder',title:'Builder',icon:'✦',kind:'blocks',body:'',enabled:true,blocks:[{id:'block-title',type:'heading',title:'Hello'},{id:'block-image',type:'image',src:'media:photo',alt:'A photo'},{id:'block-action',type:'button',title:'Home',url:'#home'},{id:'block-private',type:'text',text:'Hidden text',enabled:false}]});
+builder.tabs.push({id:'hidden-function',title:'Hidden',icon:'!',kind:'html',body:'<p>Secret draft content</p>',enabled:false});
+builder.translations={ja:{'block-title.title':'こんにちは','hidden-function.title':'Hidden translated title','block-private.text':'Hidden translated block'}};
+const valid=normalizeConfig(builder);assert.equal(valid.tabs.at(-2).blocks[1].alt,'A photo');
+const builderEnv={DB:localDB(),OWNER_EMAIL:'owner@example.com'};
+const bc=(path,opts={})=>worker.fetch(new Request(origin+path,opts),builderEnv);
+const bw=(c,revision=0,path='/api/editor/save')=>bc(path,{method:'POST',headers,body:JSON.stringify({config:c,revision})});
+assert.equal((await bw(builder)).status,200);assert.equal((await (await bc('/api/content')).json()).config.title,'SnowDesktop');
+assert.equal((await bw(builder,1,'/api/editor/publish')).status,200);
+const visible=(await (await bc('/api/content')).json()).config;assert.equal(visible.appearance.windowWidth,1100);assert.equal(visible.clock.timeZone,'Asia/Tokyo');assert.equal(visible.media.length,1);assert.equal(visible.tabs.at(-1).id,'builder');assert.doesNotMatch(JSON.stringify(visible),/Hidden translated|Hidden text|Secret draft/);
+assert.equal((await bc('/functions/hidden-function')).status,404);assert.equal((await bc('/functions/hidden-function?preview=1&revision=2',{headers})).status,200);
+const markup=await (await bc('/')).text();assert.match(markup,/My &lt;title&gt; &amp; &quot;site&quot;/);assert.match(markup,/name="robots" content="noindex,nofollow"/);assert.doesNotMatch(markup,/<script>alert\(1\)<\/script>/);
+for(const mutate of [c=>c.tabs.at(-2).blocks[2].url='javascript:alert(1)',c=>c.tabs.at(-2).blocks[1].src='javascript:alert(1)',c=>c.media[0].data='data:image/svg+xml;base64,AAAA',c=>c.clock.timeZone='not-a-zone',c=>c.tabs.forEach(t=>t.enabled=false),c=>{c.appearance.showDock=false;c.appearance.showToolbar=false},c=>c.locale.enabled=[]]){const invalid=structuredClone(builder);mutate(invalid);assert.equal((await bw(invalid,2)).status,400)}
+// A historical legacy document is migrated on read, with no network activity.
+const migrationEnv={DB:localDB(),OWNER_EMAIL:'owner@example.com'};
+await migrationEnv.DB.prepare('INSERT INTO site_versions (revision,kind,document,created_at,author_id) VALUES (?,?,?,?,?)').bind(1,'publish',JSON.stringify(legacy),new Date().toISOString(),'site-specific-owner').run();
+const restored=(await (await worker.fetch(new Request(origin+'/api/content'),migrationEnv)).json()).config;assert.ok(restored.tabs.every(t=>t.kind!=='news'));assert.equal(restored.title,legacy.title);
+console.log('Passed: preserved legacy newsroom, restricted feed API, full builder persistence, draft isolation, hidden content filtering, image validation, metadata escaping, navigation safeguards, and multilingual settings.');
+// MARK: Team authorization, role changes, revocation, and owner identity protection
+const teamEnv={DB:localDB(),OWNER_EMAIL:'owner@example.com',INITIAL_EDITOR_EMAILS:JSON.stringify(['friend1@example.com'])};
+const friendHeaders={...headers,'oai-authenticated-user-id':'friend-1','oai-authenticated-user-email':'friend1@example.com'};
+const tc=(path,h=headers,body)=>worker.fetch(new Request(origin+path,{headers:h,...(body!==undefined?{method:'POST',body:JSON.stringify(body)}:{})}),teamEnv);
+let friendSession=await (await tc('/api/session',friendHeaders)).json();assert.equal(friendSession.canEdit,true);assert.equal(friendSession.canPublish,true);assert.equal(friendSession.owner,false);
+// The friend can make the first content save without becoming or locking out the owner.
+assert.equal((await tc('/api/editor/save',friendHeaders,{config:DEFAULT_CONFIG,revision:0})).status,200);
+assert.equal((await (await tc('/api/session')).json()).owner,true);
+assert.equal((await tc('/api/editor/team',friendHeaders)).status,403);
+assert.equal((await tc('/api/editor/team',friendHeaders,{action:'grant',email:'intruder@example.com',role:'publisher'})).status,403);
+assert.equal((await tc('/api/editor/team',headers,{action:'grant',email:'friend2@example.com',role:'editor'})).status,200);
+const draftOnly={...headers,'oai-authenticated-user-id':'friend-2','oai-authenticated-user-email':'friend2@example.com'};
+assert.equal((await tc('/api/editor',draftOnly)).status,200);assert.equal((await tc('/api/editor/publish',draftOnly,{config:DEFAULT_CONFIG,revision:0})).status,403);
+assert.equal((await tc('/api/editor/team',headers,{action:'grant',email:'friend3@example.com',role:'publisher'})).status,200);
+assert.equal((await tc('/api/editor/team',headers,{action:'grant',email:'friend4@example.com',role:'publisher'})).status,400);
+assert.equal((await tc('/api/editor/team',headers,{action:'grant',email:'owner@example.com',role:'editor'})).status,400);
+assert.equal((await tc('/api/editor/team',{...headers,origin:'https://evil.test'},{action:'revoke',email:'friend1@example.com'})).status,403);
+assert.equal((await tc('/api/editor/team',headers,{action:'grant',email:'friend1@example.com',role:'editor'})).status,200);
+assert.equal((await (await tc('/api/session',friendHeaders)).json()).canPublish,false);
+assert.equal((await tc('/api/editor/team',headers,{action:'revoke',email:'friend1@example.com'})).status,200);
+assert.equal((await tc('/api/editor',friendHeaders)).status,403);assert.equal((await tc('/editor.js',friendHeaders)).status,403);
+assert.equal((await (await tc('/api/session',friendHeaders)).json()).canEdit,false); // seed must not revive revoked access
+assert.equal((await tc('/api/editor/team',headers,{action:'grant',email:'friend1@example.com',role:'publisher'})).status,200);
+assert.equal((await tc('/api/editor',{...friendHeaders,'oai-authenticated-user-id':'different-account'})).status,403);
+assert.equal((await tc('/api/editor',{...headers,'oai-authenticated-user-id':'different-owner-id'})).status,403);
+const visibleTeam=await (await tc('/api/editor/team')).json();assert.equal(visibleTeam.members.length,3);assert.ok(!JSON.stringify(visibleTeam).includes('friend-1'));
+console.log('Passed: approved collaborator bootstrap, draft-only vs publisher roles, owner-only team changes, three-friend limit, CSRF rejection, immediate revocation, stable identity binding, and owner access after a collaborator saves first.');
