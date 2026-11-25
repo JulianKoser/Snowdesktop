@@ -20,6 +20,7 @@ export async function passkeyPermissions(req,env){const id=req.headers.get('oai-
 const idleMinutes=role=>role==='visitor'?30:15;
 export async function cleanupAuth(env){
  const stamp=Date.now();
+ await expireSuspensions(env);
  await env.DB.batch([
   env.DB.prepare("DELETE FROM auth_sessions WHERE expires<=? OR hash IN (SELECT s.hash FROM auth_sessions s JOIN auth_session_meta m ON m.hash=s.hash JOIN auth_users u ON u.id=s.user_id LEFT JOIN auth_session_activity a ON a.hash=s.hash WHERE COALESCE(a.last_seen,m.authenticated_at)<=?-CASE WHEN u.role='visitor' THEN 1800000 ELSE 900000 END)").bind(stamp,stamp),
   env.DB.prepare('DELETE FROM auth_session_activity WHERE hash NOT IN (SELECT hash FROM auth_sessions)'),
@@ -174,7 +175,7 @@ export async function passkeyRoute(req,env,permissions,readBody,audit){const url
   await requireFresh(req,env);
   if(!['visitor','editor','publisher'].includes(body.role)||typeof body.id!=='string'||('active' in body&&typeof body.active!=='boolean'))return reply({error:'Ungültige Rechte.'},400);
   const changed=await env.DB.batch([
-   env.DB.prepare("UPDATE auth_users SET role=?,active=?,approved_by=?,updated_at=?,auth_version=auth_version+1 WHERE id=? AND role<>'owner'").bind(body.role,body.active===false?0:1,uid,now(),body.id),
+   env.DB.prepare("UPDATE auth_users SET role=?,active=?,suspended_until=NULL,approved_by=?,updated_at=?,auth_version=auth_version+1 WHERE id=? AND role<>'owner'").bind(body.role,body.active===false?0:1,uid,now(),body.id),
    env.DB.prepare('DELETE FROM auth_sessions WHERE user_id=? AND EXISTS(SELECT 1 FROM auth_users WHERE id=? AND role<>?)').bind(body.id,body.id,'owner')
   ]);
   if(!changed[0].meta.changes)return reply({error:'Konto nicht gefunden oder Eigentümerzugang.'},403);
@@ -265,7 +266,7 @@ export async function passkeyRoute(req,env,permissions,readBody,audit){const url
   return challenge(req,env,await generateAuthenticationOptions({rpID,userVerification:'required',...(expectedUser?{allowCredentials:credentials.map(c=>({id:c.id,transports:JSON.parse(c.transports)}))}:{})}),'login',{rpID,origin,expectedUser});
  }
  if(path==='/api/auth/login/verify'){
-  const c=await consume(req,env,'login');if(!c)return reply({error:'Anmeldung abgelaufen. Bitte neu beginnen.'},400);const challengeData=JSON.parse(c.document);if(challengeData.origin!==origin||challengeData.rpID!==rpID)return reply({error:'Anmeldedomain hat sich geändert.'},400);const credential=await env.DB.prepare('SELECT c.*,u.active,u.auth_version FROM auth_credentials c JOIN auth_users u ON u.id=c.user_id WHERE c.id=?').bind(String(body.id)).first();if(body.response?.userHandle&&body.response.userHandle!==b64(new TextEncoder().encode(credential?.user_id||'')))return reply({error:'Passkey-Prüfung fehlgeschlagen.'},401);if(!credential?.active||(challengeData.expectedUser&&(credential.user_id!==challengeData.expectedUser||uid!==challengeData.expectedUser)))return reply({error:'Passkey unbekannt oder Konto gesperrt.'},401);
+  const c=await consume(req,env,'login');if(!c)return reply({error:'Anmeldung abgelaufen. Bitte neu beginnen.'},400);const challengeData=JSON.parse(c.document);if(challengeData.origin!==origin||challengeData.rpID!==rpID)return reply({error:'Anmeldedomain hat sich geändert.'},400);await expireSuspensions(env);const credential=await env.DB.prepare('SELECT c.*,u.active,u.auth_version FROM auth_credentials c JOIN auth_users u ON u.id=c.user_id WHERE c.id=?').bind(String(body.id)).first();if(body.response?.userHandle&&body.response.userHandle!==b64(new TextEncoder().encode(credential?.user_id||'')))return reply({error:'Passkey-Prüfung fehlgeschlagen.'},401);if(!credential?.active||(challengeData.expectedUser&&(credential.user_id!==challengeData.expectedUser||uid!==challengeData.expectedUser)))return reply({error:'Passkey unbekannt oder Konto gesperrt.'},401);
   let result;try{result=await verifyAuthenticationResponse({response:body,expectedChallenge:c.challenge,expectedOrigin:origin,expectedRPID:rpID,requireUserVerification:true,credential:{id:credential.id,publicKey:bytes(credential.public_key),counter:credential.counter,transports:JSON.parse(credential.transports)}});}catch{return reply({error:'Passkey-Prüfung fehlgeschlagen.'},401);}
   if(!result.verified)return reply({error:'Anmeldung nicht bestätigt.'},401);
   const updated=await env.DB.prepare('UPDATE auth_credentials SET counter=?,last_used_at=? WHERE id=? AND counter=?').bind(result.authenticationInfo.newCounter,now(),credential.id,credential.counter).run();if(!updated.meta.changes)return reply({error:'Passkey wurde zwischenzeitlich verwendet oder entfernt. Bitte erneut anmelden.'},409);
@@ -308,3 +309,5 @@ export async function deleteVisitorAccount(env,uid){
   ]);
 
 }
+
+async function expireSuspensions(env){await env.DB.prepare("UPDATE auth_users SET active=1,suspended_until=NULL,auth_version=auth_version+1 WHERE role='visitor' AND active=0 AND suspended_until IS NOT NULL AND suspended_until<=?").bind(Date.now()).run();}

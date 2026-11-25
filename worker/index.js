@@ -150,7 +150,7 @@ const handler = {
       }
       if(path==='/api/editor/account-control'){
         if(!canEdit)return json({error:'Zugriff verweigert.'},403);
-        if(req.method==='GET')return json({users:(await env.DB.prepare("SELECT id,name,role,active FROM auth_users WHERE role='visitor' ORDER BY created_at DESC LIMIT 300").all()).results});
+        if(req.method==='GET')return json({users:(await env.DB.prepare("SELECT id,name,role,active,suspended_until FROM auth_users WHERE role='visitor' ORDER BY created_at DESC LIMIT 300").all()).results});
         if(req.method!=='POST'||req.headers.get('origin')!==url.origin)return json({error:'Ungültige Anfrage.'},403);
         await requireFresh(req,env);
         const b=await readBody(req,12000);
@@ -163,8 +163,10 @@ const handler = {
         if(typeof b.id!=='string'||typeof b.active!=='boolean'||typeof b.reason!=='string'||b.reason.trim().length<5||b.reason.length>500)return json({error:'Ungültige Kontomaßnahme.'},400);
         const actor=req.headers.get('oai-authenticated-user-id');
         if(b.id===actor)return json({error:'Eigenes Konto geschützt.'},403);
+        const until=b.active||b.until==null?null:Number(b.until);
+        if(until!==null&&(!Number.isSafeInteger(until)||until<=Date.now()||until>Date.now()+366*86400000))return json({error:'Ungültiges Ablaufdatum.'},400);
         const result=await env.DB.batch([
-          env.DB.prepare("UPDATE auth_users SET active=?,auth_version=auth_version+1 WHERE id=? AND role='visitor'").bind(b.active?1:0,b.id),
+          env.DB.prepare("UPDATE auth_users SET active=?,suspended_until=?,auth_version=auth_version+1 WHERE id=? AND role='visitor'").bind(b.active?1:0,until,b.id),
           env.DB.prepare("DELETE FROM auth_sessions WHERE user_id=? AND EXISTS(SELECT 1 FROM auth_users WHERE id=? AND role='visitor')").bind(b.id,b.id)
         ]);
         if(!result[0].meta.changes)return json({error:'Konto nicht gefunden oder geschützt.'},403);
