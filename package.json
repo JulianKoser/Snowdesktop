@@ -1,0 +1,43 @@
+{
+  "name": "snow-desktop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "validate": "node scripts/validate-artifact.mjs",
+    "test": "node scripts/test.mjs && node scripts/test-operations.mjs && node scripts/test-aqua.mjs && node scripts/test-localization.mjs && node scripts/test-passkeys.mjs && node scripts/test-hardening.mjs && node scripts/test-account-privacy.mjs && node scripts/test-community-accounts.mjs && node scripts/test-session-security.mjs",
+    "dev": "node scripts/build.mjs && node scripts/dev.mjs --editor-fixture",
+    "build:portable": "node scripts/build.mjs --portable",
+    "audit:security": "node scripts/audit-dependencies.mjs",
+    "restore:prepare": "node scripts/restore-backup.mjs"
+  },
+  "dependencies": {
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/search": "^6.7.2",
+    "@lezer/highlight": "1.2.5",
+    "@neondatabase/serverless": "^1.2.0",
+    "@simplewebauthn/browser": "14.0.0",
+    "@simplewebauthn/server": "14.0.3",
+    "@vercel/functions": "3.0.0",
+    "acorn": "^8.19.0",
+    "codemirror": "^6.0.2",
+    "css-tree": "^3.2.1",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.3",
+    "jose": "^6.2.13",
+    "parse5": "^8.0.1",
+    "prettier": "^3.9.10",
+    "sucrase": "^3.35.1"
+  },
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.15"
+  }
+}
