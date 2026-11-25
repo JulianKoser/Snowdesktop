@@ -211,35 +211,7 @@ export async function passkeyRoute(req,env,permissions,readBody,audit){const url
   }
   if(user.role!=='visitor')return reply({error:'Konten mit Entwickler- oder Eigentümerrechten können hier nicht gelöscht werden. Entwicklerrechte müssen zuerst vom Eigentümer entzogen werden; der Eigentümerzugang bleibt geschützt.'},409);
   if(body.confirmation!=='KONTO LÖSCHEN')return reply({error:'Bitte die Löschung mit KONTO LÖSCHEN bestätigen.'},400);
-  const tombstone='deleted:'+crypto.randomUUID(),stamp=now();
-  // One transaction invalidates all access and removes the user's stored community content.
-  await env.DB.batch([
-   env.DB.prepare('UPDATE auth_users SET active=0,auth_version=auth_version+1 WHERE id=?').bind(uid),
-   env.DB.prepare('DELETE FROM auth_session_activity WHERE hash IN (SELECT hash FROM auth_sessions WHERE user_id=?)').bind(uid),
-   env.DB.prepare('DELETE FROM auth_session_meta WHERE hash IN (SELECT hash FROM auth_sessions WHERE user_id=?)').bind(uid),
-   env.DB.prepare('DELETE FROM auth_sessions WHERE user_id=?').bind(uid),
-   env.DB.prepare('DELETE FROM auth_credentials WHERE user_id=?').bind(uid),
-   ...['snow_recovery_cards','snow_credential_labels','snow_security_read','community_memberships','apple_collection_items'].map(table=>env.DB.prepare('DELETE FROM '+table+' WHERE user_id=?').bind(uid)),
-   env.DB.prepare('DELETE FROM community_friends WHERE user_low=? OR user_high=?').bind(uid,uid),
-   env.DB.prepare('DELETE FROM community_messages WHERE sender=? OR recipient=?').bind(uid,uid),
-   env.DB.prepare('DELETE FROM community_notifications WHERE user_id=? OR actor=?').bind(uid,uid),
-   env.DB.prepare("DELETE FROM auth_challenges WHERE json_extract(document,'$.id')=?").bind(uid),
-   env.DB.prepare('DELETE FROM native_app_tokens WHERE user_id=?').bind(uid),
-   ...['forum_votes','forum_follows','forum_reports'].map(table=>env.DB.prepare('DELETE FROM '+table+' WHERE user_id=? OR post_id IN (SELECT id FROM forum_posts WHERE user_id=?)').bind(uid,uid)),
-   env.DB.prepare("INSERT INTO forum_profiles (user_id,handle,created_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM forum_posts WHERE user_id=?)").bind(tombstone,'Entfernt-'+crypto.randomUUID().slice(0,12),stamp,uid),
-   env.DB.prepare('UPDATE forum_posts SET accepted_id=NULL WHERE accepted_id IN (SELECT id FROM forum_posts WHERE user_id=?)').bind(uid),
-   env.DB.prepare("UPDATE forum_posts SET user_id=?,title='[Entfernt]',body='[Inhalt vom Verfasser entfernt]',image='',tags='',hidden=1,updated_at=? WHERE user_id=?").bind(tombstone,stamp,uid),
-   env.DB.prepare('DELETE FROM forum_profiles WHERE user_id=?').bind(uid),
-   env.DB.prepare('DELETE FROM site_audit WHERE actor=? OR instr(detail,?)>0').bind(uid,uid),
-   env.DB.prepare('DELETE FROM site_team WHERE user_id=?').bind(uid),
-   env.DB.prepare("UPDATE site_versions SET author_id='deleted-account' WHERE author_id=?").bind(uid),
-   env.DB.prepare("UPDATE site_source_versions SET author_id='deleted-account' WHERE author_id=?").bind(uid),
-   env.DB.prepare('DELETE FROM forum_moderators WHERE user_id=?').bind(uid),
-   env.DB.prepare('DELETE FROM forum_sanctions WHERE user_id=?').bind(uid),
-   env.DB.prepare("UPDATE forum_moderation_log SET actor=CASE WHEN actor=? THEN 'deleted-account' ELSE actor END,target=CASE WHEN target=? THEN 'deleted-account' ELSE target END,reason='' WHERE actor=? OR target=?").bind(uid,uid,uid,uid),
-   env.DB.prepare('DELETE FROM auth_security_events WHERE user_id=?').bind(uid),
-   env.DB.prepare('DELETE FROM auth_users WHERE id=?').bind(uid),
-  ]);
+  await deleteVisitorAccount(env,uid);
   return reply({ok:true},200,[setCookie(SESSION,'',0),setCookie(CHALLENGE,'',0)]);
  }
  if(path==='/api/auth/security/read'||path==='/api/auth/credential/name'){
@@ -300,4 +272,39 @@ export async function passkeyRoute(req,env,permissions,readBody,audit){const url
   const cookies=await session(env,req,credential.user_id,credential.id,credential.auth_version);await securityEvent(env,credential.user_id,challengeData.expectedUser?'reauthenticated':'login');return reply({ok:true,id:credential.user_id},200,cookies);
  }
  return reply({error:'Nicht gefunden.'},404);
+}
+
+export async function deleteVisitorAccount(env,uid){
+ const user=await env.DB.prepare("SELECT role FROM auth_users WHERE id=?").bind(uid).first();
+ if(user?.role!=='visitor')throw Object.assign(new Error('Protected account'),{status:403});
+  const tombstone='deleted:'+crypto.randomUUID(),stamp=now();
+  // One transaction invalidates all access and removes the user's stored community content.
+  await env.DB.batch([
+   env.DB.prepare('UPDATE auth_users SET active=0,auth_version=auth_version+1 WHERE id=?').bind(uid),
+   env.DB.prepare('DELETE FROM auth_session_activity WHERE hash IN (SELECT hash FROM auth_sessions WHERE user_id=?)').bind(uid),
+   env.DB.prepare('DELETE FROM auth_session_meta WHERE hash IN (SELECT hash FROM auth_sessions WHERE user_id=?)').bind(uid),
+   env.DB.prepare('DELETE FROM auth_sessions WHERE user_id=?').bind(uid),
+   env.DB.prepare('DELETE FROM auth_credentials WHERE user_id=?').bind(uid),
+   ...['snow_recovery_cards','snow_credential_labels','snow_security_read','community_memberships','apple_collection_items'].map(table=>env.DB.prepare('DELETE FROM '+table+' WHERE user_id=?').bind(uid)),
+   env.DB.prepare('DELETE FROM community_friends WHERE user_low=? OR user_high=?').bind(uid,uid),
+   env.DB.prepare('DELETE FROM community_messages WHERE sender=? OR recipient=?').bind(uid,uid),
+   env.DB.prepare('DELETE FROM community_notifications WHERE user_id=? OR actor=?').bind(uid,uid),
+   env.DB.prepare("DELETE FROM auth_challenges WHERE json_extract(document,'$.id')=?").bind(uid),
+   env.DB.prepare('DELETE FROM native_app_tokens WHERE user_id=?').bind(uid),
+   ...['forum_votes','forum_follows','forum_reports'].map(table=>env.DB.prepare('DELETE FROM '+table+' WHERE user_id=? OR post_id IN (SELECT id FROM forum_posts WHERE user_id=?)').bind(uid,uid)),
+   env.DB.prepare("INSERT INTO forum_profiles (user_id,handle,created_at) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM forum_posts WHERE user_id=?)").bind(tombstone,'Entfernt-'+crypto.randomUUID().slice(0,12),stamp,uid),
+   env.DB.prepare('UPDATE forum_posts SET accepted_id=NULL WHERE accepted_id IN (SELECT id FROM forum_posts WHERE user_id=?)').bind(uid),
+   env.DB.prepare("UPDATE forum_posts SET user_id=?,title='[Entfernt]',body='[Inhalt vom Verfasser entfernt]',image='',tags='',hidden=1,updated_at=? WHERE user_id=?").bind(tombstone,stamp,uid),
+   env.DB.prepare('DELETE FROM forum_profiles WHERE user_id=?').bind(uid),
+   env.DB.prepare('DELETE FROM site_audit WHERE actor=? OR instr(detail,?)>0').bind(uid,uid),
+   env.DB.prepare('DELETE FROM site_team WHERE user_id=?').bind(uid),
+   env.DB.prepare("UPDATE site_versions SET author_id='deleted-account' WHERE author_id=?").bind(uid),
+   env.DB.prepare("UPDATE site_source_versions SET author_id='deleted-account' WHERE author_id=?").bind(uid),
+   env.DB.prepare('DELETE FROM forum_moderators WHERE user_id=?').bind(uid),
+   env.DB.prepare('DELETE FROM forum_sanctions WHERE user_id=?').bind(uid),
+   env.DB.prepare("UPDATE forum_moderation_log SET actor=CASE WHEN actor=? THEN 'deleted-account' ELSE actor END,target=CASE WHEN target=? THEN 'deleted-account' ELSE target END,reason='' WHERE actor=? OR target=?").bind(uid,uid,uid,uid),
+   env.DB.prepare('DELETE FROM auth_security_events WHERE user_id=?').bind(uid),
+   env.DB.prepare('DELETE FROM auth_users WHERE id=?').bind(uid),
+  ]);
+
 }
