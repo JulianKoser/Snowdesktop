@@ -1,4 +1,3 @@
-import {deleteVisitorAccount} from './passkeys.js';
 import {stylePage} from '../web/design-rules.js';
 import {renderMuseum} from './museum-page.js';
 import {collectionRoute} from './collection.js';
@@ -154,12 +153,6 @@ const handler = {
         if(req.method!=='POST'||req.headers.get('origin')!==url.origin)return json({error:'Ungültige Anfrage.'},403);
         await requireFresh(req,env);
         const b=await readBody(req,12000);
-        if(b.action==='delete'){
-          if(typeof b.id!=='string'||b.confirmation!=='KONTO LÖSCHEN'||b.id===req.headers.get('oai-authenticated-user-id'))return json({error:'Ungültige Löschbestätigung.'},400);
-          await deleteVisitorAccount(env,b.id);
-          await audit(env,req.headers.get('oai-authenticated-user-id'),'account-control-delete',{completed:true});
-          return json({ok:true});
-        }
         if(typeof b.id!=='string'||typeof b.active!=='boolean'||typeof b.reason!=='string'||b.reason.trim().length<5||b.reason.length>500)return json({error:'Ungültige Kontomaßnahme.'},400);
         const actor=req.headers.get('oai-authenticated-user-id');
         if(b.id===actor)return json({error:'Eigenes Konto geschützt.'},403);
