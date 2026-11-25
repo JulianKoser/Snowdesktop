@@ -16,3 +16,8 @@ body.snow-focus .device .wheel{width:min(76vw,310px,38dvh)!important;height:min(
 body.snow-focus .device .center{width:34%!important;height:34%!important;inset:33%!important}
 body.snow-focus .device .engraving{display:none!important}
 @media(max-height:540px){body.snow-focus .device .screen{height:155px!important}body.snow-focus .device .wheel{width:170px!important;height:170px!important;min-width:170px!important;min-height:170px!important}}
+
+/* MARK: macOS-inspired dark appearance */
+html[data-color-mode=dark]{background:#202023;color:#ededf0;color-scheme:dark}
+html[data-color-mode=dark] body{background:radial-gradient(ellipse at 50% 25%,#414146,#202023 75%);color:#ededf0}
+html[data-color-mode=dark] .intro :is(p,span){color:#bfc0c8}
