@@ -425,7 +425,7 @@ async function chooseRecipient() {
   dialog(t('newMessage'),form(t('continue'),[label(t('chooseFriend'),select)],()=>navigate({view:'messages',handle:select.value})));
 }
 async function messages(state) {
-  const box=panel(state.handle ? state.handle : t('messages'));
+  const box=panel(state.handle ? state.handle : 'SnowChat');
   if(!state.handle) {
     const data=await api('/messages');box.append(button(t('newMessage'),chooseRecipient));
     for(const c of data.conversations||[])box.append(stack(button(c.handle,()=>navigate({view:'messages',handle:c.handle}),'author-button flat'),para(c.body),el('small','byline',date(c.created_at))));
@@ -437,12 +437,20 @@ async function messages(state) {
   const stream=el('div');
   const messageRow=msg=>stack(el('strong','',msg.mine?t('you'):msg.handle),para(msg.body),el('small','byline',date(msg.created_at)));
   const chronological=data.messages||[];
+  const seen=new Set(chronological.map(m=>m.id));
+  let refreshing=false;
+  const timer=setInterval(async()=>{
+    if(!stream.isConnected){clearInterval(timer);return;}
+    if(document.hidden||refreshing)return;
+    refreshing=true;
+    try{const latest=await api('/messages?'+qp({handle:state.handle}));for(const m of latest.messages||[]){if(!seen.has(m.id)){seen.add(m.id);stream.append(messageRow(m));}}}catch(error){$('status').textContent=error.message;}finally{refreshing=false;}
+  },5000);
   stream.append(...chronological.map(messageRow));
   let oldest=chronological[0]?.created_at;
   const previous=button(t('olderMessages'),async()=>{
     if(!oldest)return;
     const earlier=await api('/messages?'+qp({handle:state.handle,before:oldest}));
-    stream.prepend(...earlier.messages.map(messageRow));
+    stream.prepend(...earlier.messages.filter(m=>!seen.has(m.id)).map(m=>{seen.add(m.id);return messageRow(m);}));
     oldest=earlier.messages[0]?.created_at;
     previous.hidden=!earlier.more||!oldest;
   },'plain');

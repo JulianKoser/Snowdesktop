@@ -137,6 +137,16 @@ const handler = {
       if(path==='/api/internal/maintenance'){if(env.PRIVATE_SERVICE_ACCESS!=='1')return json({error:'Nicht freigegeben'},403);if(req.method!=='POST')return json({error:'POST erforderlich'},405);return json(await runMaintenance(env,handler,url.origin,{scheduled:true,actor:'private-site-task'}));}
       req=await attachPasskeyIdentity(req,env);
       const permissions=await access(req,env),isOwner=permissions.owner,canEdit=permissions.canEdit;
+      if(path==='/api/editor/snowengine'){
+        if(!canEdit)return json({error:'Zugriff verweigert.'},403);
+        if(req.method!=='GET')return json({error:'Methode nicht erlaubt.'},405);
+        const probe=async origin=>{const started=Date.now();try{const response=await fetch(origin+'/api/health',{redirect:'error',signal:AbortSignal.timeout(5000)});return {httpStatus:response.status,latencyMs:Date.now()-started,checkedAt:new Date().toISOString()};}catch{return {status:'unreachable',checkedAt:new Date().toISOString()};}};
+        const database=await env.DB.prepare('SELECT 1 AS ok').first();
+        const [vercel,work]=await Promise.all([probe('https://snowdesktop.vercel.app'),probe('https://snowdesktop.julian-koeser.chatgpt.site')]);
+        const conflicts=await env.DB.prepare('SELECT COUNT(*) AS count FROM snow_sync_conflicts').first();
+        const response=json({checkedAt:new Date().toISOString(),vercel,work,database:{querySucceeded:Number(database?.ok)===1},replication:{mode:env.SNOW_REPLICATION_MODE||'not configured',conflicts:Number(conflicts?.count)},github:{status:'not connected to telemetry'},resourceUsage:{status:'not available'},providerLogs:{status:'not available'}});
+        response.headers.set('Cache-Control','no-store');return response;
+      }
       function inspectPage(source){
         return source&&canEdit&&url.searchParams.has('preview')&&url.searchParams.get('inspect')==='1'
           ? source.replace(/<\/body>/i,'<script defer src="/design-picker.js"></script></body>'):source;
