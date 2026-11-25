@@ -68,7 +68,7 @@ async function session(env,req,uid,credentialID,version){
   env.DB.prepare('INSERT INTO auth_sessions (hash,user_id,expires) SELECT ?,id,? FROM auth_users WHERE id=? AND active=1 AND auth_version=? AND EXISTS(SELECT 1 FROM auth_credentials WHERE id=? AND user_id=auth_users.id)').bind(tokenHash,stamp+hours*3600000,uid,version,credentialID),
   env.DB.prepare('INSERT INTO auth_session_meta (hash,auth_version,authenticated_at,origin) SELECT s.hash,u.auth_version,?,? FROM auth_sessions s JOIN auth_users u ON u.id=s.user_id WHERE s.hash=?').bind(stamp,new URL(req.url).origin,tokenHash),
  ]);
- if(!saved[0].meta.changes)throw Object.assign(Error('Zugang wurde zwischenzeitlich geändert. Bitte erneut anmelden.'),{status:401});
+ if(!saved[0]?.meta?.changes||!saved[1]?.meta?.changes)throw Object.assign(Error('Zugang wurde zwischenzeitlich geändert. Bitte erneut anmelden.'),{status:401});
  await env.DB.prepare('DELETE FROM auth_sessions WHERE user_id=? AND hash NOT IN (SELECT s.hash FROM auth_sessions s JOIN auth_session_meta m ON m.hash=s.hash WHERE s.user_id=? ORDER BY m.authenticated_at DESC LIMIT 12)').bind(uid,uid).run();
  const old=cookie(req,SESSION);if(/^[a-f0-9]{64}$/.test(old))await env.DB.prepare('DELETE FROM auth_sessions WHERE hash=? AND user_id=?').bind(await hash(old),uid).run();
  return [setCookie(SESSION,token,hours*3600),setCookie(CHALLENGE,'',0)];
@@ -297,7 +297,7 @@ export async function passkeyRoute(req,env,permissions,readBody,audit){const url
   let result;try{result=await verifyAuthenticationResponse({response:body,expectedChallenge:c.challenge,expectedOrigin:origin,expectedRPID:rpID,requireUserVerification:true,credential:{id:credential.id,publicKey:bytes(credential.public_key),counter:credential.counter,transports:JSON.parse(credential.transports)}});}catch{return reply({error:'Passkey-Prüfung fehlgeschlagen.'},401);}
   if(!result.verified)return reply({error:'Anmeldung nicht bestätigt.'},401);
   const updated=await env.DB.prepare('UPDATE auth_credentials SET counter=?,last_used_at=? WHERE id=? AND counter=?').bind(result.authenticationInfo.newCounter,now(),credential.id,credential.counter).run();if(!updated.meta.changes)return reply({error:'Passkey wurde zwischenzeitlich verwendet oder entfernt. Bitte erneut anmelden.'},409);
-  const cookies=await session(env,req,credential.user_id,credential.id,credential.auth_version);await securityEvent(env,credential.user_id,challengeData.expectedUser?'reauthenticated':'login');return reply({ok:true},200,cookies);
+  const cookies=await session(env,req,credential.user_id,credential.id,credential.auth_version);await securityEvent(env,credential.user_id,challengeData.expectedUser?'reauthenticated':'login');return reply({ok:true,id:credential.user_id},200,cookies);
  }
  return reply({error:'Nicht gefunden.'},404);
 }

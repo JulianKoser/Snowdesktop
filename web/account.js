@@ -288,9 +288,9 @@ async function login(related = false) {
   status(authMessage('Passkey wird geprüft …','Verifying passkey …'));
   const result = await api('login/verify',{...response,related});
   if (!result.ok) throw Error(t('serverError'));
-  await confirmSession();
+  await confirmSession(result.id);
   cacheRelated(related);
-  location.assign('/');
+  window.top === window ? location.replace('/') : window.top.location.assign('/');
 }
 async function register() {
   const adding = !!account?.user;
@@ -358,7 +358,8 @@ bindForm('recoverForm',async () => {
   if (!code) return;
   const optionsJSON = await api('recovery/options',{code});
   const response = await startRegistration({optionsJSON});
-  await api('recovery/verify',response);
+  const recovered = await api('recovery/verify',response);
+  await confirmSession(recovered.id);
   input.value = ''; cacheRelated(false); location.assign('/');
 });
 bind('exportData',async () => {

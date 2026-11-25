@@ -3,7 +3,7 @@ const peers = {
   'https://snowdesktop.julian-koeser.chatgpt.site': 'https://snowdesktop.vercel.app',
   'https://snowdesktop.vercel.app': 'https://snowdesktop.julian-koeser.chatgpt.site',
 };
-const publicPaths = new Set(['/', '/account', '/account/', '/forum', '/forum/', '/editor', '/editor/']);
+const publicPaths = new Set(['/', '/forum', '/forum/', '/editor', '/editor/']);
 const unavailable = new Set([502, 503, 504]);
 
 self.addEventListener('install', () => self.skipWaiting());
