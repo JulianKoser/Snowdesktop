@@ -9,7 +9,8 @@
     "dev": "node scripts/build.mjs && node scripts/dev.mjs --editor-fixture",
     "build:portable": "node scripts/build.mjs --portable",
     "audit:security": "node scripts/audit-dependencies.mjs",
-    "restore:prepare": "node scripts/restore-backup.mjs"
+    "restore:prepare": "node scripts/restore-backup.mjs",
+    "build:vercel": "node scripts/build-vercel.mjs && node scripts/stage-vercel.mjs"
   },
   "dependencies": {
     "@codemirror/lang-css": "^6.3.1",
@@ -35,7 +36,7 @@
   },
   "packageManager": "pnpm@11.25.0",
   "engines": {
-    "node": ">=24"
+    "node": "24.x"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.15"
