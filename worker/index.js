@@ -140,11 +140,10 @@ const handler = {
       if(path==='/api/editor/snowengine'){
         if(!canEdit)return json({error:'Zugriff verweigert.'},403);
         if(req.method!=='GET')return json({error:'Methode nicht erlaubt.'},405);
-        const probe=async origin=>{const started=Date.now();try{const response=await fetch(origin+'/api/health',{redirect:'error',signal:AbortSignal.timeout(5000)});return {httpStatus:response.status,latencyMs:Date.now()-started,checkedAt:new Date().toISOString()};}catch{return {status:'unreachable',checkedAt:new Date().toISOString()};}};
-        const database=await env.DB.prepare('SELECT 1 AS ok').first();
-        const [vercel,work]=await Promise.all([probe('https://snowdesktop.vercel.app'),probe('https://snowdesktop.julian-koeser.chatgpt.site')]);
-        const conflicts=await env.DB.prepare('SELECT COUNT(*) AS count FROM snow_sync_conflicts').first();
-        const response=json({checkedAt:new Date().toISOString(),vercel,work,database:{querySucceeded:Number(database?.ok)===1},replication:{mode:env.SNOW_REPLICATION_MODE||'not configured',conflicts:Number(conflicts?.count)},github:{status:'not connected to telemetry'},resourceUsage:{status:'not available'},providerLogs:{status:'not available'}});
+        const probe=async origin=>{const started=Date.now();try{const r=await fetch(origin+'/api/health',{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(5000)});const jsonType=(r.headers.get('content-type')||'').includes('application/json');let body=null;if(jsonType)try{body=await r.json()}catch{};return {httpStatus:r.status,latencyMs:Date.now()-started,healthVerified:r.ok&&body?.ok===true,checkedAt:new Date().toISOString()};}catch{return {status:'unreachable',checkedAt:new Date().toISOString()};}};
+        const query=async sql=>{const started=Date.now();try{return {value:await env.DB.prepare(sql).first(),latencyMs:Date.now()-started}}catch{return {value:null}}};
+        const [vercel,work,database,conflicts,pending,bootstrap]=await Promise.all([probe('https://snowdesktop.vercel.app'),probe('https://snowdesktop.julian-koeser.chatgpt.site'),query('SELECT 1 AS ok'),query('SELECT COUNT(*) AS count FROM snow_sync_conflicts'),query('SELECT COUNT(*) AS count FROM snow_sync_outbox'),query('SELECT phase FROM snow_sync_bootstrap WHERE id=1')]);
+        const response=json({checkedAt:new Date().toISOString(),vercel,work,database:{querySucceeded:Number(database.value?.ok)===1,latencyMs:database.latencyMs??null},replication:{mode:env.SNOW_REPLICATION_MODE||'not configured',conflicts:conflicts.value?Number(conflicts.value.count):null,pending:pending.value?Number(pending.value.count):null,bootstrap:bootstrap.value?.phase??null,lastSuccessfulTransfer:null},github:{status:'Provider telemetry unavailable',deployedCommit:env.VERCEL_GIT_COMMIT_SHA||null},resourceUsage:{status:'Provider telemetry unavailable'},providerLogs:{status:'Provider telemetry unavailable'}});
         response.headers.set('Cache-Control','no-store');return response;
       }
       function inspectPage(source){
