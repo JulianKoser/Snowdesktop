@@ -179,7 +179,7 @@ function renderSessions(data) {
   byId('sessions').replaceChildren(...data.sessions.map(session => {
     const card = make('section',undefined,'credential');
     card.append(make('h3',t(session.current?'currentSession':'otherSession')),
-      make('p',session.origin,'small'),make('p',t('sessionTime',{start:formatDate(session.createdAt),end:formatDate(session.expiresAt)}),'small'));
+      make('p',session.device||t('unknownDevice'),'small'),make('p',session.origin,'small'),make('p',t('sessionTime',{start:formatDate(session.createdAt),end:formatDate(session.expiresAt)}),'small'));
     if (!session.current) card.append(actionButton(t('revokeSession'),async () => {
       await reauthenticate(); await api('session/revoke',{id:session.id}); await load();
     }));
