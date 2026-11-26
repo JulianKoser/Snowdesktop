@@ -72,7 +72,7 @@ async function session(env,req,uid,credentialID,version){
  const tokenHash=await hash(token);
  const saved=await env.DB.batch([
   env.DB.prepare('INSERT INTO auth_sessions (hash,user_id,expires) SELECT ?,id,? FROM auth_users WHERE id=? AND active=1 AND auth_version=? AND EXISTS(SELECT 1 FROM auth_credentials WHERE id=? AND user_id=auth_users.id)').bind(tokenHash,stamp+hours*3600000,uid,version,credentialID),
-  env.DB.prepare('INSERT INTO auth_session_meta (hash,auth_version,authenticated_at,origin,device) SELECT s.hash,u.auth_version,?,?,?,? FROM auth_sessions s JOIN auth_users u ON u.id=s.user_id WHERE s.hash=?').bind(stamp,new URL(req.url).origin,sessionDevice(req),tokenHash),
+  env.DB.prepare('INSERT INTO auth_session_meta (hash,auth_version,authenticated_at,origin,device) SELECT s.hash,u.auth_version,?,?,? FROM auth_sessions s JOIN auth_users u ON u.id=s.user_id WHERE s.hash=?').bind(stamp,new URL(req.url).origin,sessionDevice(req),tokenHash),
  ]);
  if(!saved[0].meta.changes)throw Object.assign(Error('Zugang wurde zwischenzeitlich geändert. Bitte erneut anmelden.'),{status:401});
  await env.DB.prepare('DELETE FROM auth_sessions WHERE user_id=? AND hash NOT IN (SELECT s.hash FROM auth_sessions s JOIN auth_session_meta m ON m.hash=s.hash WHERE s.user_id=? ORDER BY m.authenticated_at DESC LIMIT 12)').bind(uid,uid).run();
