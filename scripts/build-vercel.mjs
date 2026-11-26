@@ -3,6 +3,7 @@ import {build} from 'esbuild';
 import {gzipSync} from 'node:zlib';
 import './build.mjs';
 import {postgresSchema} from './prepare-postgres-schema.mjs';
+import {execFileSync} from 'node:child_process';
 const root='dist/vercel';fs.mkdirSync(root+'/api',{recursive:true});
 await build({entryPoints:['portable/vercel-handler.js'],bundle:true,platform:'node',format:'esm',target:'node24',outfile:root+'/api/site.mjs',minify:true});
 // Keep each transfer small. The data modules are traced by Vercel and decoded once per isolate.
@@ -22,4 +23,6 @@ fs.writeFileSync(root+'/package.json',JSON.stringify({name:'snowdesktop',private
 fs.writeFileSync(root+'/vercel.json',JSON.stringify({version:2,regions:['sin1'],rewrites:[{source:'/(.*)',destination:'/api/site'}],functions:{'api/site.mjs':{maxDuration:60}}},null,2));
 fs.mkdirSync('dist/portable',{recursive:true});
 fs.writeFileSync('dist/portable/postgres-schema.sql',postgresSchema().join(';\n')+';\n');
-console.log('Prepared Vercel application and PostgreSQL schema.');
+// Gate production/preview builds on the full security and regression suite.
+execFileSync('pnpm',['test'],{stdio:'inherit'});
+console.log('Prepared Vercel application, PostgreSQL schema and verified regression suite.');
