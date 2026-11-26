@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import {localDB} from './local-db.mjs';import fs from 'node:fs';import {generateKeyPairSync,sign as nodeSign} from 'node:crypto';
-const DB=localDB(),env={DB,OWNER_EMAIL:'owner@test.invalid'};const worker=(await import('../dist/server/index.js')).default,base='https://snow.test';
+const DB=localDB(),env={DB,OWNER_EMAIL:'owner@test.invalid'};const {hash}=await import('../worker/passkeys.js');const worker=(await import('../dist/server/index.js')).default,base='https://snow.test';
 await DB.prepare('UPDATE auth_policy SET primary_origin=? WHERE id=1').bind(base).run();
 let jar='';const owner={'oai-authenticated-user-id':'test-owner','oai-authenticated-user-email':'owner@test.invalid'};
 async function call(path,body,auth={},cookies=jar,origin=base,requestBase=base){const r=await worker.fetch(new Request(requestBase+path,{method:body===undefined?'GET':'POST',headers:{...auth,...(cookies?{cookie:cookies}:{}),...(body===undefined?{}:{origin,'content-type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})}),env);const d=await r.json();for(const c of r.headers.getSetCookie()){const part=c.split(';')[0],key=part.split('=')[0];jar=jar.split('; ').filter(x=>x&&!x.startsWith(key+'=')).concat(part).join('; ');}return {r,d};}
@@ -24,7 +24,10 @@ await DB.prepare('UPDATE auth_session_meta SET authenticated_at=? WHERE hash IN 
 assert.equal((await call('/api/editor/passkeys',{id:uid,role:'owner'},owner,'')).r.status,400,'cannot grant owner via public admin request');
 assert.equal((await call('/api/editor/passkeys',{id:uid,role:'editor'},owner,'')).r.status,200);
 assert.equal((await call('/api/session',undefined,{},visitorJar)).d.signedIn,false,'role change invalidates old sessions');
-jar='';q=await call('/api/auth/login/options',{});const assertion=authentication(q.d);verified=await call('/api/auth/login/verify',assertion);assert.equal(verified.r.status,200,JSON.stringify(verified.d));let sess=(await call('/api/session')).d;assert(sess.canEdit&&!sess.owner&&!sess.canPublish);assert.equal((await call('/api/editor/passkeys')).r.status,403);
+jar='';q=await call('/api/auth/login/options',{});const assertion=authentication(q.d);verified=await call('/api/auth/login/verify',assertion,{'user-agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Version/17.0 Mobile/15E148 Safari/604.1'});assert.equal(verified.r.status,200,JSON.stringify(verified.d));let sess=(await call('/api/session')).d;assert(sess.canEdit&&!sess.owner&&!sess.canPublish);
+const sessionToken=jar.split('; ').find(x=>x.startsWith('__Host-snow-session='))?.split('=')[1];assert(sessionToken);
+const deviceMeta=await DB.prepare('SELECT device FROM auth_session_meta WHERE hash=?').bind(await hash(sessionToken)).first();
+assert.equal(deviceMeta.device,'iPhone · Safari','session stores only a coarse device/browser label');assert.doesNotMatch(deviceMeta.device,/Mozilla|AppleWebKit|Version/);assert.equal((await call('/api/editor/passkeys')).r.status,403);
 assert.equal((await call('/api/auth/login/verify',assertion)).r.status,400,'authentication replay rejected');
 q=await call('/api/auth/login/options',{});const wrongHandle=authentication(q.d,5,base,2);wrongHandle.response.userHandle=b64('pk:another-account');assert.equal((await call('/api/auth/login/verify',wrongHandle)).r.status,401,'user handle must match the credential owner');
 const limited=await DB.prepare('SELECT MAX(expires) expires FROM auth_sessions WHERE user_id=?').bind(uid).first();assert(limited.expires<=Date.now()+3600000,'developer sessions capped at one hour');

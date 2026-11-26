@@ -12,6 +12,7 @@ export function localDB(file=':memory:') {
  if(!exists('auth_session_meta'))db.exec(db.prepare('PRAGMA table_info(auth_users)').all().some(c=>c.name==='auth_version')?hardening.replace(/ALTER TABLE auth_users[^;]+;/,''):hardening);
  if(!exists('account_settings'))db.exec(fs.readFileSync('drizzle/0008_community_accounts.sql','utf8'));
  if(!exists('auth_session_activity'))db.exec(fs.readFileSync('drizzle/0009_account_security.sql','utf8'));
+ if(!db.prepare('PRAGMA table_info(auth_session_meta)').all().some(c=>c.name==='device'))db.exec(fs.readFileSync('drizzle/0015_session_device_details.sql','utf8'));
  if(!exists('snow_sync_control'))db.exec(fs.readFileSync('drizzle/0010_replication_journal.sql','utf8'));
  if(!exists('snow_sync_bootstrap'))db.exec(fs.readFileSync('drizzle/0011_replication_bootstrap.sql','utf8'));
  db.exec(fs.readFileSync('drizzle/0013_snow_community_secure.sql','utf8'));

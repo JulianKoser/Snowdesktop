@@ -9,7 +9,7 @@ async function seed(role='visitor',age=0,lastSeen=null){
  const id='pk:security-'+(++serial),token=serial.toString(16).padStart(64,'0'),digest=await hash(token),stamp=Date.now();
  await DB.prepare('INSERT INTO auth_users (id,name,role,active,created_at,updated_at) VALUES (?,?,?,1,?,?)').bind(id,id,role,new Date().toISOString(),new Date().toISOString()).run();
  await DB.prepare('INSERT INTO auth_sessions VALUES (?,?,?)').bind(digest,id,stamp+8*3600000).run();
- await DB.prepare('INSERT INTO auth_session_meta VALUES (?,0,?,?)').bind(digest,stamp-age,origin).run();
+ await DB.prepare('INSERT INTO auth_session_meta (hash,auth_version,authenticated_at,origin) VALUES (?,0,?,?)').bind(digest,stamp-age,origin).run();
  if(lastSeen!==null)await DB.prepare('INSERT INTO auth_session_activity VALUES (?,?)').bind(digest,stamp-lastSeen).run();
  return {id,token,digest};
 }

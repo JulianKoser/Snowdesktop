@@ -60,13 +60,19 @@ export async function requireFresh(req,env){
  const token=cookie(req,SESSION);const row=/^[a-f0-9]{64}$/.test(token)?await env.DB.prepare('SELECT 1 ok FROM auth_sessions s JOIN auth_session_meta m ON m.hash=s.hash JOIN auth_users u ON u.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>? AND m.authenticated_at>? AND m.origin=? AND m.auth_version=u.auth_version AND u.active=1').bind(await hash(token),uid,Date.now(),Date.now()-300000,new URL(req.url).origin).first():null;
  if(!row)throw Object.assign(Error('Bitte unter Konto erneut mit deinem Passkey anmelden und die Aktion innerhalb von fünf Minuten wiederholen.'),{status:428});
 }
+function sessionDevice(req){
+ const ua=req.headers.get('user-agent')||'';
+ const platform=/iPhone/i.test(ua)?'iPhone':/iPad/i.test(ua)?'iPad':/Macintosh|Mac OS X/i.test(ua)?'Mac':/Android/i.test(ua)?'Android':/Windows/i.test(ua)?'Windows':/Linux/i.test(ua)?'Linux':'Unbekanntes Gerät';
+ const browser=/Edg\//i.test(ua)?'Edge':/CriOS/i.test(ua)?'Chrome':/FxiOS/i.test(ua)?'Firefox':/Firefox/i.test(ua)?'Firefox':/OPR\//i.test(ua)?'Opera':/Chrome/i.test(ua)?'Chrome':/Safari/i.test(ua)?'Safari':'Browser';
+ return (platform+' · '+browser).slice(0,80);
+}
 async function session(env,req,uid,credentialID,version){
  const role=(await env.DB.prepare('SELECT role FROM auth_users WHERE id=?').bind(uid).first())?.role;
  const token=random(),stamp=Date.now(),hours=Math.min((await accountSettings(env)).settings.sessionHours,role==='visitor'?24:1);
  const tokenHash=await hash(token);
  const saved=await env.DB.batch([
   env.DB.prepare('INSERT INTO auth_sessions (hash,user_id,expires) SELECT ?,id,? FROM auth_users WHERE id=? AND active=1 AND auth_version=? AND EXISTS(SELECT 1 FROM auth_credentials WHERE id=? AND user_id=auth_users.id)').bind(tokenHash,stamp+hours*3600000,uid,version,credentialID),
-  env.DB.prepare('INSERT INTO auth_session_meta (hash,auth_version,authenticated_at,origin) SELECT s.hash,u.auth_version,?,? FROM auth_sessions s JOIN auth_users u ON u.id=s.user_id WHERE s.hash=?').bind(stamp,new URL(req.url).origin,tokenHash),
+  env.DB.prepare('INSERT INTO auth_session_meta (hash,auth_version,authenticated_at,origin,device) SELECT s.hash,u.auth_version,?,?,? FROM auth_sessions s JOIN auth_users u ON u.id=s.user_id WHERE s.hash=?').bind(stamp,new URL(req.url).origin,sessionDevice(req),tokenHash),
  ]);
  if(!saved[0]?.meta?.changes||!saved[1]?.meta?.changes)throw Object.assign(Error('Zugang wurde zwischenzeitlich geändert. Bitte erneut anmelden.'),{status:401});
  await env.DB.prepare('DELETE FROM auth_sessions WHERE user_id=? AND hash NOT IN (SELECT s.hash FROM auth_sessions s JOIN auth_session_meta m ON m.hash=s.hash WHERE s.user_id=? ORDER BY m.authenticated_at DESC LIMIT 12)').bind(uid,uid).run();
@@ -76,8 +82,8 @@ async function session(env,req,uid,credentialID,version){
 // MARK: Only public session references leave the server; never bearer tokens or token hashes.
 async function sessionList(req,env,uid){
  const current=await hash(cookie(req,SESSION));
- const rows=(await env.DB.prepare('SELECT s.hash,s.expires,m.authenticated_at,m.origin FROM auth_sessions s JOIN auth_session_meta m ON m.hash=s.hash JOIN auth_users u ON u.id=s.user_id WHERE s.user_id=? AND s.expires>? AND m.auth_version=u.auth_version ORDER BY m.authenticated_at DESC').bind(uid,Date.now()).all()).results;
- return Promise.all(rows.map(async r=>({id:await hash('session-reference:'+r.hash),current:r.hash===current,createdAt:r.authenticated_at,expiresAt:r.expires,origin:r.origin})));
+ const rows=(await env.DB.prepare('SELECT s.hash,s.expires,m.authenticated_at,m.origin,m.device FROM auth_sessions s JOIN auth_session_meta m ON m.hash=s.hash JOIN auth_users u ON u.id=s.user_id WHERE s.user_id=? AND s.expires>? AND m.auth_version=u.auth_version ORDER BY m.authenticated_at DESC').bind(uid,Date.now()).all()).results;
+ return Promise.all(rows.map(async r=>({id:await hash('session-reference:'+r.hash),current:r.hash===current,createdAt:r.authenticated_at,expiresAt:r.expires,origin:r.origin,device:r.device||'Unbekanntes Gerät'})));
 }
 async function ownedSession(env,uid,id){
  if(typeof id!=='string'||!/^[a-f0-9]{64}$/.test(id))return null;
@@ -198,6 +204,7 @@ export async function passkeyRoute(req,env,permissions,readBody,audit){const url
   if(path==='/api/auth/session/revoke'){
    const target=await ownedSession(env,uid,body.id);if(!target)return reply({error:'Sitzung nicht gefunden oder bereits abgelaufen.'},404);
    await env.DB.prepare('DELETE FROM auth_sessions WHERE hash=? AND user_id=?').bind(target,uid).run();
+   await securityEvent(env,uid,'session-revoked');
    return reply({ok:true},200,target===await hash(cookie(req,SESSION))?[setCookie(SESSION,'',0)]:[]);
   }
   if(path==='/api/auth/export'){

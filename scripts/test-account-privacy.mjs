@@ -9,7 +9,7 @@ for(const [i,id]of users.entries()){
  await DB.prepare('INSERT INTO auth_users (id,name,role,active,created_at,updated_at) VALUES (?,?,?,1,?,?)').bind(id,'Gast-'+i,i===2?'owner':'visitor',stamp,stamp).run();
  await DB.prepare('INSERT INTO auth_credentials (id,user_id,public_key,transports,created_at) VALUES (?,?,?,?,?)').bind('credential-'+i,id,'public-test-key','[]',stamp).run();
 }
-async function addSession(uid,n,age=0){const token=n.repeat(64),h=await hash(token);await DB.prepare('INSERT INTO auth_sessions VALUES (?,?,?)').bind(h,uid,Date.now()+3600000).run();await DB.prepare('INSERT INTO auth_session_meta VALUES (?,0,?,?)').bind(h,Date.now()-age,origin).run();return token;}
+async function addSession(uid,n,age=0){const token=n.repeat(64),h=await hash(token);await DB.prepare('INSERT INTO auth_sessions VALUES (?,?,?)').bind(h,uid,Date.now()+3600000).run();await DB.prepare('INSERT INTO auth_session_meta (hash,auth_version,authenticated_at,origin) VALUES (?,0,?,?)').bind(h,Date.now()-age,origin).run();return token;}
 const a=await addSession(users[0],'a'),a2=await addSession(users[0],'b'),b=await addSession(users[1],'c'),o=await addSession(users[2],'d');
 async function call(path,body,token=a,requestOrigin=origin){const r=await worker.fetch(new Request(origin+path,{method:body===undefined?'GET':'POST',headers:{cookie:token?'__Host-snow-session='+token:'',...(body===undefined?{}:{origin:requestOrigin,'content-type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})}),env);return {r,d:await r.json()};}
 const page=await worker.fetch(new Request(origin+'/account'),env);assert.equal(page.headers.get('X-Frame-Options'),'DENY');assert.match(page.headers.get('Content-Security-Policy'),/frame-ancestors 'none'/);
