@@ -33,6 +33,7 @@ const rows = {
   sessionHint: ['Nach {minutes} Minuten Inaktivität oder spätestens nach {hours} Stunden endet eine Sitzung. Authentifizierte Anfragen können die Aktivität verlängern.','Sessions end after {minutes} minutes of inactivity or {hours} hours overall. Authenticated requests may extend activity.','セッションは無操作が{minutes}分続くか、開始から{hours}時間で終了します。認証付きの通信は操作として扱われることがあります。','เซสชันจะสิ้นสุดเมื่อไม่มีการใช้งาน {minutes} นาที หรือเมื่อครบ {hours} ชั่วโมง คำขอที่ผ่านการยืนยันตัวตนอาจต่อเวลาการใช้งานได้','{minutes}분 동안 활동이 없거나 시작 후 {hours}시간이 지나면 세션이 끝납니다. 인증된 요청은 활동 시간을 연장할 수 있습니다.'],
   currentSession: ['Diese Sitzung','This session','現在のセッション','เซสชันนี้','현재 세션'],
   otherSession: ['Andere Sitzung','Other session','別のセッション','เซสชันอื่น','다른 세션'],
+  unknownDevice: ['Unbekanntes Gerät','Unknown device','不明な端末','อุปกรณ์ที่ไม่รู้จัก','알 수 없는 기기'],
   sessionTime: ['Angemeldet {start} · endet {end}','Signed in {start} · ends {end}','開始 {start} · 終了 {end}','เข้าสู่ระบบ {start} · สิ้นสุด {end}','로그인 {start} · 종료 {end}'],
   revokeSession: ['Diese Sitzung abmelden','Sign out this session','このセッションを終了','ออกจากระบบเซสชันนี้','이 세션 로그아웃'],
   logoutAll: ['Alle Sitzungen abmelden','Sign out all sessions','すべてのセッションからサインアウト','ออกจากระบบทุกเซสชัน','모든 세션 로그아웃'],
