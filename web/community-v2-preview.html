@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="same-origin">
+<title>SnowCommunity 2.0 · Preview</title>
+<link rel="stylesheet" href="/community-v2-preview.css">
+<script type="module" src="/community-v2-preview.js"></script>
+</head>
+<body>
+<div class="preview-shell">
+<header class="topbar"><a class="brand" href="/">❄ SnowDesktop</a><span class="preview-tag">PREVIEW BUILD · COMMUNITY 2.0</span><div class="top-actions"><a href="/account">SnowID</a><a href="/editor">SnowEngine</a><a class="avatar" href="/account" aria-label="Konto">S</a></div></header>
+<div class="workspace">
+<aside class="sidebar">
+<div class="profile"><div class="avatar large">S</div><div><strong>SnowCommunity</strong><small>Global vernetzt</small></div></div>
+<nav aria-label="Hauptnavigation">
+<a class="active" href="#overview">⌂ <span>Übersicht</span></a><a href="#questions">▤ <span>Fragen & Diskussionen</span></a><a href="#messages">✉ <span>Nachrichten</span></a><a href="#groups">◎ <span>Gruppen</span></a><a href="#members">♙ <span>Mitglieder</span></a><a href="#saved">☆ <span>Gespeichert</span></a>
+</nav>
+<div class="side-note"><span class="live-dot"></span> Community-Vorschau<br><small>Demo-Inhalte, keine Live-Mitgliederzahlen</small></div>
+</aside>
+<main class="main">
+<section class="hero" id="overview">
+<div class="hero-copy"><span class="eyebrow">SNOWCOMMUNITY · GLOBAL NETWORK</span><h1>Eine Community.<br><em>Die ganze Welt verbunden.</em></h1><p>Entdecke Menschen, Themen und Gespräche rund um Apple, Technik, Gaming und mehr.</p><div class="hero-actions"><a class="primary" href="#questions">Diskussionen entdecken</a><a class="secondary" href="#groups">Gruppen ansehen</a></div></div>
+<div class="network-card" aria-label="Schematische Visualisierung eines globalen Community-Netzwerks">
+<div class="network-head"><span>GLOBAL COMMUNITY NETWORK</span><span class="network-status"><i></i> Netzwerk-Konzept</span></div>
+<svg class="network" viewBox="0 0 640 330" role="img" aria-label="Leuchtende Verbindungslinien zwischen einem zentralen Community-Knoten und regionalen Knoten">
+<defs><radialGradient id="glow"><stop stop-color="#b9f8ff" stop-opacity=".95"/><stop offset="1" stop-color="#318dff" stop-opacity="0"/></radialGradient><linearGradient id="line"><stop stop-color="#42d9ff" stop-opacity=".2"/><stop offset=".5" stop-color="#66baff"/><stop offset="1" stop-color="#9a85ff" stop-opacity=".2"/></linearGradient></defs>
+<ellipse cx="320" cy="170" rx="285" ry="130" fill="none" stroke="#3268a8" stroke-opacity=".22"/><ellipse cx="320" cy="170" rx="210" ry="95" fill="none" stroke="#3268a8" stroke-opacity=".18"/>
+<g stroke="url(#line)" stroke-width="2.2" fill="none"><path d="M320 163L115 65M320 163L520 62M320 163L70 210M320 163L565 220M320 163L205 286M320 163L430 288M115 65L70 210M520 62L565 220M205 286L430 288"/></g>
+<g fill="#4fcfff" opacity=".8"><circle cx="220" cy="115" r="2"/><circle cx="420" cy="114" r="2"/><circle cx="188" cy="225" r="2"/><circle cx="454" cy="230" r="2"/><circle cx="320" cy="50" r="2"/></g>
+<g><circle cx="320" cy="163" r="66" fill="url(#glow)"/><circle cx="320" cy="163" r="42" fill="#122d60" stroke="#65dfff" stroke-width="2"/><circle cx="320" cy="163" r="33" fill="#1b4e9a" stroke="#b2f6ff" stroke-opacity=".8"/><text x="320" y="174" text-anchor="middle" fill="#fff" font-size="31">♙</text></g>
+<g fill="#173e78" stroke="#63d9ff" stroke-width="2"><circle cx="115" cy="65" r="22"/><circle cx="520" cy="62" r="22"/><circle cx="70" cy="210" r="22"/><circle cx="565" cy="220" r="22"/><circle cx="205" cy="286" r="22"/><circle cx="430" cy="288" r="22"/></g>
+<g fill="#c6f7ff" font-size="15" text-anchor="middle"><text x="115" y="70">⌘</text><text x="520" y="67">✦</text><text x="70" y="215">◉</text><text x="565" y="225">⌁</text><text x="205" y="291">❄</text><text x="430" y="293">◎</text></g>
+<g fill="#7ddfff"><circle cx="115" cy="65" r="34" opacity=".12"/><circle cx="520" cy="62" r="34" opacity=".12"/><circle cx="70" cy="210" r="34" opacity=".12"/><circle cx="565" cy="220" r="34" opacity=".12"/></g>
+</svg>
+<div class="network-foot"><span>Regionale Communities</span><span>Verbindungen werden später mit echten Daten gespeist</span></div>
+</div>
+</section>
+<div class="content-grid">
+<section class="feed" id="questions">
+<div class="section-title"><div><span class="eyebrow">AUSTAUSCH & WISSEN</span><h2>Community-Diskussionen</h2></div><a class="text-link" href="/community">Zur bisherigen Community ↗</a></div>
+<div class="filters"><button class="selected" data-filter="all">Für dich</button><button data-filter="questions">Fragen</button><button data-filter="ideas">Ideen</button><button data-filter="news">Neuigkeiten</button><label class="search"><span>⌕</span><input id="search" type="search" placeholder="Diskussionen durchsuchen" aria-label="Diskussionen durchsuchen"></label></div>
+<div id="posts" class="posts">
+<article class="post" data-kind="questions"><div class="post-meta"><span class="mini-avatar blue">MK</span><strong>Mac & Technik</strong><time>Beispielbeitrag</time></div><h3>Welche Funktionen wünscht ihr euch für das nächste SnowDesktop-Update?</h3><p>Teilt eure Ideen zu Desktop, Community und den Apps. Diese Vorschau zeigt nur Beispieldaten.</p><div class="tags"><span>#SnowDesktop</span><span>#Ideen</span><span>#Community</span></div><div class="post-foot"><span>♡ 12 Beispielreaktionen</span><span>◌ 4 Beispielantworten</span><span>Demo</span></div></article>
+<article class="post" data-kind="ideas"><div class="post-meta"><span class="mini-avatar violet">AN</span><strong>Anime & Gaming</strong><time>Beispielbeitrag</time></div><h3>Ein gemeinsamer Ort für Sammlungen, Empfehlungen und Gaming?</h3><p>Gruppen können Themen bündeln und Diskussionen übersichtlich halten.</p><div class="tags"><span>#Gaming</span><span>#Sammlung</span></div><div class="post-foot"><span>♡ 8 Beispielreaktionen</span><span>◌ 2 Beispielantworten</span><span>Demo</span></div></article>
+<article class="post" data-kind="news"><div class="post-meta"><span class="mini-avatar cyan">SD</span><strong>SnowDesktop Team</strong><time>Systemvorschau</time></div><h3>SnowCommunity 2.0 – ein neues Designkonzept</h3><p>Globales Netzwerk und übersichtlicher Diskussionsbereich werden in einer Oberfläche vereint.</p><div class="tags"><span>#Preview</span><span>#Design</span></div><div class="post-foot"><span>Konzept</span><span>Keine Live-Aktion</span></div></article>
+</div>
+</section>
+<aside class="right-rail">
+<section class="rail-card" id="groups"><div class="rail-title"><h2>Community-Gruppen</h2><a href="#groups">Alle</a></div><a class="group" href="#groups"><span class="group-icon blue">⌘</span><span><strong>Apple & macOS</strong><small>Gruppe · Demo</small></span><b>›</b></a><a class="group" href="#groups"><span class="group-icon purple">◈</span><span><strong>Apps & Entwicklung</strong><small>Gruppe · Demo</small></span><b>›</b></a><a class="group" href="#groups"><span class="group-icon cyan">✧</span><span><strong>Gaming & Anime</strong><small>Gruppe · Demo</small></span><b>›</b></a></section>
+<section class="rail-card" id="members"><div class="rail-title"><h2>SnowID & Sicherheit</h2><span class="shield">♢</span></div><p>Dein Zugang wird über SnowID verwaltet. Passkeys nutzen Face ID, Touch ID oder die Gerätesperre, sofern vom Gerät unterstützt.</p><a class="rail-action" href="/account">SnowID öffnen ↗</a></section>
+<section class="rail-card"><div class="rail-title"><h2>SnowEngine</h2><span class="engine-dot"></span></div><p>Entwicklerwerkzeuge, Diagnose und Systemverwaltung bleiben geschützt.</p><a class="rail-action" href="/editor">Entwicklerbereich öffnen ↗</a></section>
+</aside>
+</div>
+<footer>SnowDesktop · Community 2.0 Preview <span>Unabhängige Community – kein offizielles Apple-Angebot.</span></footer>
+</main>
+</div>
+</div>
+</body></html>
