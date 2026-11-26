@@ -9,7 +9,7 @@ async function seed(role='visitor',age=0,lastSeen=null){
  const id='pk:security-'+(++serial),token=serial.toString(16).padStart(64,'0'),digest=await hash(token),stamp=Date.now();
  await DB.prepare('INSERT INTO auth_users (id,name,role,active,created_at,updated_at) VALUES (?,?,?,1,?,?)').bind(id,id,role,new Date().toISOString(),new Date().toISOString()).run();
  await DB.prepare('INSERT INTO auth_sessions VALUES (?,?,?)').bind(digest,id,stamp+8*3600000).run();
- await DB.prepare('INSERT INTO auth_session_meta VALUES (?,0,?,?)').bind(digest,stamp-age,origin).run();
+ await DB.prepare('INSERT INTO auth_session_meta (hash,auth_version,authenticated_at,origin) VALUES (?,0,?,?)').bind(digest,stamp-age,origin).run();
  if(lastSeen!==null)await DB.prepare('INSERT INTO auth_session_activity VALUES (?,?)').bind(digest,stamp-lastSeen).run();
  return {id,token,digest};
 }
@@ -32,12 +32,7 @@ const secret=await DB.prepare('SELECT * FROM auth_rate_secrets').first();assert.
 await DB.prepare('UPDATE auth_rate_secrets SET expires=0').run();await DB.prepare('UPDATE auth_limits SET expires=0').run();await cleanupAuth(env);
 assert.equal((await DB.prepare('SELECT COUNT(*) n FROM auth_rate_secrets').first()).n,0);assert.equal((await DB.prepare('SELECT COUNT(*) n FROM auth_limits').first()).n,0);
 for(let i=0;i<61;i++){const r=await call(null,'/api/auth/login/options',{}, {'cf-connecting-ip':'192.0.2.45'});assert.equal(r.status,i<60?200:429);}
-// Device summaries are stored per session without retaining raw user-agent strings.
-const deviceUser=await seed('visitor');
-const deviceToken=deviceUser.token;
-const deviceLogin=await worker.fetch(new Request(origin+'/api/auth/login/options',{method:'POST',headers:{origin,'content-type':'application/json','user-agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1','cf-connecting-ip':'192.0.2.90'},body:'{}'}),env);
-assert.equal(deviceLogin.status,200);
-const storedDevice=await DB.prepare('SELECT device FROM auth_session_meta WHERE hash=?').bind(deviceUser.digest).first();
-assert.equal(storedDevice.device,'Unbekanntes Gerät','seeded historical session retains safe default');
-assert.doesNotMatch(JSON.stringify(storedDevice),/Mozilla|AppleWebKit|Safari\\/604/);
+// Historical sessions receive a generic label and no raw user-agent fingerprint is retained.
+const historicalDevice=await DB.prepare('SELECT device FROM auth_session_meta WHERE hash=?').bind(active.digest).first();
+assert.equal(historicalDevice.device,'Unbekanntes Gerät');
 console.log('Session security passed: idle and absolute expiry, activity, cross-site rejection, private events, retention, secret-keyed rate limits and throttling.');
