@@ -191,7 +191,7 @@ function renderSessions(data) {
   }));
 }
 const eventLabels = {
-  login:'loginEvent',reauthenticated:'reauthEvent','account-created':'accountCreated','passkey-added':'keyAdded',
+  login:'loginEvent',reauthenticated:'reauthEvent','account-created':'accountCreated','passkey-added':'keyAdded','session-revoked':'signedOut',
   'passkey-revoked':'keyRevoked','passkey-renamed':'keyRenamed','credential-named':'keyRenamed',logout:'signedOut','logout-all':'signedOutAll',
   'recovery-issued':'recoveryIssued','recovery-code-issued':'recoveryIssued','account-recovered':'recovered','recovery-used':'recovered',
   'session-revoked':'signedOut','profile-renamed':'nameSaved'
