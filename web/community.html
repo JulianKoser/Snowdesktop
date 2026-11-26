@@ -40,6 +40,15 @@
         </div>
       </aside>
       <main id="main" class="glass feed-panel" tabindex="-1">
+        <section class="global-network" aria-labelledby="globalNetworkTitle">
+          <div class="global-network-copy"><span class="network-eyebrow">SNOWCOMMUNITY · GLOBAL</span><h2 id="globalNetworkTitle">Eine Community. Weltweit verbunden.</h2><p>Entdecke Themen und Menschen aus der SnowDesktop-Community – im vertrauten Aqua-Design.</p><div class="network-regions" aria-label="Community-Themen"><span>Apple & macOS</span><span>Apps & Entwicklung</span><span>Gaming & Anime</span></div></div>
+          <div class="global-network-visual" role="img" aria-label="Schematische Weltkarte mit leuchtenden blauen Verbindungslinien zwischen Community-Regionen">
+            <svg viewBox="0 0 620 250" aria-hidden="true" focusable="false"><defs><radialGradient id="snowNodeGlow"><stop stop-color="#d8fbff" stop-opacity=".95"/><stop offset="1" stop-color="#42aaff" stop-opacity="0"/></radialGradient><linearGradient id="snowLink"><stop stop-color="#46caff" stop-opacity=".12"/><stop offset=".5" stop-color="#9ceeff"/><stop offset="1" stop-color="#668dff" stop-opacity=".2"/></linearGradient></defs>
+            <path class="world-shape" d="M56 77l27-23 44-7 21 15 34-4 19 18-14 17-28 4-8 22-24 8-7 31-23 5-11-24-29-8-16-26-18-4zm188-28l28-17 36 7 11 19-17 15-30-4-15 12-24-9zm56 60l23-21 34 8 15 20-9 27-21 17-17-10-12-24zm92-70l34-14 46 8 28 24-11 20-34-4-16 17-25-10-20-19-20-2zm28 88l30-13 34 13 13 25-18 17-31-8-19-17z"/>
+            <g class="network-links"><path d="M306 123L125 85M306 123L475 71M306 123L207 190M306 123L520 173M306 123L350 47M125 85L207 190M475 71L520 173M350 47L475 71"/></g><g class="network-pulses"><circle cx="216" cy="104" r="3"/><circle cx="397" cy="98" r="3"/><circle cx="257" cy="156" r="3"/><circle cx="412" cy="148" r="3"/></g>
+            <g class="network-nodes"><circle cx="125" cy="85" r="19"/><circle cx="475" cy="71" r="19"/><circle cx="207" cy="190" r="19"/><circle cx="520" cy="173" r="19"/><circle cx="350" cy="47" r="16"/></g><circle class="network-core-glow" cx="306" cy="123" r="57"/><circle class="network-core" cx="306" cy="123" r="34"/><text class="network-core-symbol" x="306" y="133" text-anchor="middle">✣</text><g class="network-labels"><text x="88" y="119">Amerika</text><text x="454" y="40">Europa</text><text x="162" y="224">Asien</text><text x="497" y="211">Pazifik</text><text x="350" y="17" text-anchor="middle">Global</text></g></svg>
+            <span class="network-caption">Globales Community-Netzwerk · schematische Darstellung</span></div>
+        </section>
         <div id="toolbar">
           <label class="search-box"><span aria-hidden="true">🔎</span><input id="search" type="search" maxlength="100" placeholder="Beiträge durchsuchen" aria-label="Beiträge durchsuchen"></label>
           <div id="sortBar" class="sort-bar" role="group"></div>
@@ -53,6 +62,7 @@
         <div id="status" role="status" aria-live="polite"></div>
         <div id="content" aria-busy="true"><p class="empty" data-t="loading">Wird geladen …</p></div>
       </main>
+      <aside class="community-right-rail" aria-label="Community-Übersicht"><section class="community-rail-card"><h2>Beliebte Themen</h2><a href="#topics"> Apple & macOS <span>›</span></a><a href="#topics">▣ Apps & Entwicklung <span>›</span></a><a href="#topics">✿ Gaming & Anime <span>›</span></a></section><section class="community-rail-card network-info"><h2>Weltweit vernetzt</h2><p>Die Karte zeigt thematische Regionen der Community. Echte Mitglieder- und Aktivitätsdaten erscheinen erst, wenn sie aus SnowID und der Community-Datenbank geladen wurden.</p></section></aside>
     </div>
     <dialog id="dialog" aria-labelledby="dialogTitle">
       <div class="dialog-header"><h2 id="dialogTitle"></h2><button id="dialogClose" class="plain" type="button" aria-label="Schließen">×</button></div>
