@@ -6,7 +6,7 @@ import {WORK_ORIGIN as origin} from '../portable/site-origins.js';
 const configResponse=await fetch(origin+'/api/content');if(!configResponse.ok)throw Error('Published content unavailable');
 const config=await configResponse.json();
 if(config.config.code.enabled)throw Error('Custom-code site needs a separately verified public deployment');
-const paths=['/functions/ipod','/ipod.css','/ipod.js','/','/app.js','/model.js','/dock.js','/appearance.js','/localize.js','/localization.js','/translations-about.js','/translations-ui.js','/theme.css','/sakura.css','/assets/tokyo-sakura.webp','/assets/snow-fox.webp','/favicon.svg','/forum','/forum.js','/forum.css','/assets/leon-profile.jpeg',...config.config.tabs.filter(t=>t.enabled&&t.kind==='html'&&t.id!=='community').map(t=>'/functions/'+encodeURIComponent(t.id))];
+const paths=['/functions/ipod','/ipod.css','/ipod.js','/','/app.js','/model.js','/dock.js','/appearance.js','/localize.js','/localization.js','/language-choice.js','/language-bootstrap.js','/translations-core.js','/translations-about.js','/translations-ui.js','/theme.css','/sakura.css','/assets/tokyo-sakura.webp','/assets/snow-fox.webp','/favicon.svg','/forum','/forum.js','/forum.css','/assets/leon-profile.jpeg',...config.config.tabs.filter(t=>t.enabled&&t.kind==='html'&&t.id!=='community').map(t=>'/functions/'+encodeURIComponent(t.id))];
 const snapshots={'/api/content':{body:Buffer.from(JSON.stringify(config)).toString('base64'),headers:{'Content-Type':'application/json; charset=utf-8'}}};
 for(const path of paths){
  const response=await fetch(origin+path,{redirect:'error',signal:AbortSignal.timeout(20000)});
