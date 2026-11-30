@@ -14,7 +14,7 @@ const applePayload={services:[
  {serviceName:'App Store',events:[{eventStatus:'resolved'}]}
 ]};
 const apple=await publicResponse(request('/api/apple-status'),async(url,options)=>{
- assert.equal(url,'https://www.apple.com/support/systemstatus/data/system_status_en_US.js');
+ assert.equal(url.href,'https://www.apple.com/support/systemstatus/data/system_status_en_US.js');
  assert.equal(options.redirect,'error');
  return new Response(JSON.stringify(applePayload),{status:200});
 });
