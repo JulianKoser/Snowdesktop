@@ -23,7 +23,8 @@ async function appleStatusResponse(fetcher,method){
   appleCache=data;appleCacheAt=Date.now();appleCacheUntil=appleCacheAt+60000;return data;
  })().finally(()=>{appleInFlight=null});
  try{const data=await appleInFlight;return method==='HEAD'?new Response(null,{status:200,headers}):appleJson(data)}
- catch{
+ catch(error){
+  console.error('Apple status feed error:',error?.message||String(error));
   if(appleCache&&Date.now()-appleCacheAt<300000){const stale={...appleCache,stale:true};return method==='HEAD'?new Response(null,{status:200,headers}):appleJson(stale)}
   return method==='HEAD'?new Response(null,{status:503,headers}):appleJson({error:'Apple System Status temporarily unavailable',active:[]},503);
  }
