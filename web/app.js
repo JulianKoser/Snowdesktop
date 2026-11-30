@@ -48,7 +48,7 @@ function render(){tabViews.clear();$('panel').replaceChildren();setLocale();docu
 
  document.querySelector('.appearance-switch')?.setAttribute('aria-label',translateText('Darstellung',lang));
  for(const mode of ['light','dark']){const button=document.querySelector('[data-color-mode-value="'+mode+'"]');if(button){button.title=translateText(mode==='light'?'Heller Modus':'Dunkler Modus',lang);button.setAttribute('aria-label',translateText(mode==='light'?'Hellen Modus aktivieren':'Dunklen Modus aktivieren',lang))}}
- renderBanner();renderAppleTicker();openTab(visibleTabs().some(x=>x.id===active)?active:config.homePage);tick();
+ renderBanner();renderAppleTicker();renderAppleStatus();startAppleStatusMonitoring();openTab(visibleTabs().some(x=>x.id===active)?active:config.homePage);tick();
 }
 function navigate(id){if(location.hash.slice(1)!==id)location.hash=id;else openTab(id)}
 function notifyView(view,visible){
@@ -152,7 +152,7 @@ const compactDesktop=matchMedia('(max-width:700px), (pointer:coarse) and (max-he
 function desktopBounds(){
  const menu=document.querySelector('.menu').getBoundingClientRect();
  const dock=$('dockWrap');const d=dock.getBoundingClientRect();
- const top=Math.max(menu.bottom,...['appleNewsTicker','siteAnnouncement'].map(id=>{const el=$(id);return el&&!el.hidden&&getComputedStyle(el).display!=='none'?el.getBoundingClientRect().bottom:0}));
+ const top=Math.max(menu.bottom,...['appleNewsTicker','appleStatusBanner','siteAnnouncement'].map(id=>{const el=$(id);return el&&!el.hidden&&getComputedStyle(el).display!=='none'?el.getBoundingClientRect().bottom:0}));
  return {left:8,right:innerWidth-8,top:top+8,bottom:dock.hidden||getComputedStyle(dock).display==='none'?innerHeight-8:d.top-8};
 }
 $('titlebar').onpointerdown=e=>{
@@ -206,6 +206,53 @@ addEventListener('message',async event=>{
  try{const r=await fetch(newsAPI({feed,channel:'newsroom'}));const data=await r.json();event.source.postMessage({type:'snow-feed-result',id,data},'*')}catch{event.source.postMessage({type:'snow-feed-result',id,data:{status:'unavailable',items:[]}},'*')}
 });
 
+const STATUS_COPY={
+ de:{title:'Apple-Systemstatus',message:'Apple meldet derzeit Probleme bei:',source:'Apple-Systemstatus öffnen'},
+ en:{title:'Apple system status',message:'Apple is currently reporting issues with:',source:'Open Apple System Status'},
+ fr:{title:'État des services Apple',message:'Apple signale actuellement des problèmes avec :',source:'Voir l’état du système Apple'},
+ es:{title:'Estado de los servicios Apple',message:'Apple informa actualmente de problemas con:',source:'Ver el estado del sistema de Apple'},
+ it:{title:'Stato dei servizi Apple',message:'Apple segnala attualmente problemi con:',source:'Apri Stato del sistema Apple'},
+ pt:{title:'Estado dos serviços Apple',message:'A Apple está a comunicar problemas com:',source:'Ver Estado do sistema Apple'},
+ nl:{title:'Apple-systeemstatus',message:'Apple meldt momenteel problemen met:',source:'Bekijk Apple-systeemstatus'},
+ pl:{title:'Status usług Apple',message:'Apple zgłasza obecnie problemy z:',source:'Otwórz status systemów Apple'},
+ tr:{title:'Apple sistem durumu',message:'Apple şu anda şu hizmetlerle ilgili sorun bildiriyor:',source:'Apple Sistem Durumu’nu aç'},
+ ru:{title:'Состояние сервисов Apple',message:'Apple сообщает о проблемах в работе:',source:'Открыть страницу состояния Apple'},
+ ja:{title:'Appleのシステム状況',message:'Appleは現在、次のサービスの問題を報告しています：',source:'Appleのシステム状況を開く'},
+ ko:{title:'Apple 시스템 상태',message:'Apple에서 현재 다음 서비스의 문제를 알리고 있습니다:',source:'Apple 시스템 상태 열기'},
+ zh:{title:'Apple 系统状态',message:'Apple 目前报告以下服务存在问题：',source:'查看 Apple 系统状态'},
+ ar:{title:'حالة أنظمة Apple',message:'تُبلغ Apple حاليًا عن مشكلات في الخدمات التالية:',source:'فتح حالة نظام Apple'},
+ th:{title:'สถานะระบบ Apple',message:'ขณะนี้ Apple รายงานปัญหาเกี่ยวกับบริการต่อไปนี้:',source:'เปิดสถานะระบบ Apple'}
+};
+let appleStatusState={active:[]},appleStatusTimer=null,appleStatusBusy=false;
+function renderAppleStatus(){
+ const previous=$('appleStatusBanner');if(previous)previous.remove();
+ const active=appleStatusState.active||[];
+ if(!active.length){document.body.classList.remove('has-apple-status');return;}
+ const copy=STATUS_COPY[lang]||STATUS_COPY.en,banner=node('aside',undefined,'apple-status-banner');
+ banner.id='appleStatusBanner';banner.setAttribute('role','status');banner.setAttribute('aria-live','polite');
+ const heading=node('strong',copy.title,'apple-status-heading');
+ const names=active.slice(0,3).map(item=>item.serviceName).join(', ');
+ const extra=active.length>3?' +'+(active.length-3):'';
+ const detail=node('span',copy.message+' '+names+extra,'apple-status-detail');
+ const source=link(copy.source,'https://www.apple.com/support/systemstatus/','apple-status-link');
+ banner.append(heading,detail,source);document.body.append(banner);document.body.classList.add('has-apple-status');
+ banner.style.top=$('appleNewsTicker')?'calc(62px + env(safe-area-inset-top))':'calc(29px + env(safe-area-inset-top))';
+}
+async function refreshAppleStatus(){
+ if(appleStatusBusy||document.hidden)return;appleStatusBusy=true;
+ try{
+  const response=await fetch('/api/apple-status',{cache:'no-store',signal:AbortSignal.timeout(10000)});
+  if(!response.ok)throw Error('Apple status unavailable');
+  const data=await response.json();
+  if(!Array.isArray(data.active))throw Error('Invalid Apple status response');
+  appleStatusState=data;renderAppleStatus();
+ }catch{}finally{appleStatusBusy=false;}
+}
+function startAppleStatusMonitoring(){
+ if(appleStatusTimer)return;refreshAppleStatus();
+ appleStatusTimer=setInterval(()=>{if(!document.hidden)refreshAppleStatus()},60000);
+}
+
 // Shared Apple feed for the headline strip and newsroom source cards.
 let appleItems=[],appleIndex=0,appleRefresh,appleRotate,appleLoading;
 function paintAppleTicker(){
@@ -228,7 +275,7 @@ function renderAppleTicker(){
  if(!appleRefresh){refreshAppleNews();appleRefresh=setInterval(()=>{if(!document.hidden)refreshAppleNews()},60000);appleRotate=setInterval(()=>{if(!document.hidden&&appleItems.length){appleIndex++;paintAppleTicker()}},9000);}
  paintAppleTicker();
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&config&&$('appleNewsTicker'))refreshAppleNews()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&config){if($('appleNewsTicker'))refreshAppleNews();refreshAppleStatus()}});
 
 // MARK: Scalable Aqua icons shared by the dock and tab navigation.
 function setAquaIcon(container,id){

@@ -9,6 +9,19 @@ assert.equal((await publicResponse(request('/api/forum/post','POST'),fetcher)).s
 assert.equal((await publicResponse(request('/account'),fetcher)).headers.get('location'),sourceOrigin+'/account');
 assert.equal((await (await publicResponse(request('/api/session'),fetcher)).json()).signedIn,false);
 assert.equal(calls,1);
+const applePayload={services:[
+ {serviceName:'iCloud Mail',events:[{eventStatus:'ongoing'}]},
+ {serviceName:'App Store',events:[{eventStatus:'resolved'}]}
+]};
+const apple=await publicResponse(request('/api/apple-status'),async(url,options)=>{
+ assert.equal(url,'https://www.apple.com/support/systemstatus/data/system_status_en_US.js');
+ assert.equal(options.redirect,'error');
+ return new Response(JSON.stringify(applePayload),{status:200});
+});
+assert.equal(apple.status,200);
+assert.deepEqual((await apple.json()).active,[{serviceName:'iCloud Mail',eventStatus:'ongoing'}]);
+const appleHead=await publicResponse(request('/api/apple-status','HEAD'),async()=>{throw Error('cached HEAD must not refetch')});
+assert.equal(appleHead.status,200);
 const offline=async()=>{throw Error('offline')};
 assert.equal((await publicResponse(request('/'),offline)).status,200);
 assert.equal((await publicResponse(request('/api/forum/threads'),offline)).status,503);
