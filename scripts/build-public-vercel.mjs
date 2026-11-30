@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import {build} from 'esbuild';
 import {gzipSync} from 'node:zlib';
+import './build.mjs';
 import {WORK_ORIGIN as origin} from '../portable/site-origins.js';
 const configResponse=await fetch(origin+'/api/content');if(!configResponse.ok)throw Error('Published content unavailable');
 const config=await configResponse.json();
