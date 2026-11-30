@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "validate": "node scripts/validate-artifact.mjs",
-    "test": "node scripts/test.mjs && node scripts/test-operations.mjs && node scripts/test-aqua.mjs && node scripts/test-localization.mjs && node scripts/test-passkeys.mjs && node scripts/test-hardening.mjs && node scripts/test-account-privacy.mjs && node scripts/test-community-accounts.mjs && node scripts/test-session-security.mjs",
+    "test": "node scripts/test.mjs && node scripts/test-operations.mjs && node scripts/test-aqua.mjs && node scripts/test-localization.mjs && node scripts/test-passkeys.mjs && node scripts/test-hardening.mjs && node scripts/test-account-privacy.mjs && node scripts/test-community-accounts.mjs && node scripts/test-session-security.mjs && node scripts/test-public-mirror.mjs",
     "dev": "node scripts/build.mjs && node scripts/dev.mjs --editor-fixture",
     "build:portable": "node scripts/build.mjs --portable",
     "audit:security": "node scripts/audit-dependencies.mjs",
