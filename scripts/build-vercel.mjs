@@ -20,7 +20,6 @@ await build({
   minify:true
 });
 
-// Keep the function bundle in small modules so Vercel can package it reliably.
 const compiled=fs.readFileSync(functionDir+'/server.mjs');
 const packed=gzipSync(compiled,{level:9}).toString('base64');
 const chunks=packed.match(/.{1,24576}/g)||[];
@@ -28,7 +27,7 @@ if(!chunks.length)throw new Error('Vercel function bundle is empty');
 
 const imports=chunks.map((chunk,index)=>{
   const filename='part-'+String(index).padStart(3,'0')+'.mjs';
-  fs.writeFileSync(functionDir+'/'+filename,'export default '+JSON.stringify(chunk)+';\\n');
+  fs.writeFileSync(functionDir+'/'+filename,'export default '+JSON.stringify(chunk)+';\n');
   return 'import part'+index+' from "./'+filename+'";';
 });
 const names=chunks.map((_,index)=>'part'+index).join(',');
@@ -39,7 +38,7 @@ fs.writeFileSync(functionDir+'/index.mjs',[
   'const handler=import("data:text/javascript;base64,"+runtime.toString("base64")).then(module=>module.default);',
   'export default async function serve(req,res){return (await handler)(req,res);}',
   ''
-].join('\\n'));
+].join('\n'));
 fs.rmSync(functionDir+'/server.mjs',{force:true});
 
 fs.writeFileSync(functionDir+'/.vc-config.json',JSON.stringify({
@@ -49,13 +48,13 @@ fs.writeFileSync(functionDir+'/.vc-config.json',JSON.stringify({
   regions:['sin1'],
   maxDuration:60,
   supportsResponseStreaming:true
-},null,2)+'\\n');
+},null,2)+'\n');
 
 fs.writeFileSync(output+'/config.json',JSON.stringify({
   version:3,
   routes:[{src:'/(.*)',dest:'/api/site'}]
-},null,2)+'\\n');
+},null,2)+'\n');
 
 fs.mkdirSync('dist/portable',{recursive:true});
-fs.writeFileSync('dist/portable/postgres-schema.sql',postgresSchema().join(';\\n')+';\\n');
+fs.writeFileSync('dist/portable/postgres-schema.sql',postgresSchema().join(';\n')+';\n');
 console.log('Prepared Vercel Build Output API function and PostgreSQL schema.');
