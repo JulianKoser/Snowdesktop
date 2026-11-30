@@ -24,6 +24,7 @@ import {NEWSROOM_STYLE} from './newsroom-style.js';
 import {LEON_PHOTO_BASE64} from './leon-photo.js';
 import {forumRoute} from './forum.js';
 import {newsRoute} from './news.js';
+import {appleStatusRoute} from './apple-status.js';
 import {sourceRoute, restoreRoute} from './workspace.js';
 import { DEFAULT_CONFIG, normalizeConfig, publicConfig } from '../web/model.js';
 import {operationsRoute, protectedPublic, validateCode, backup, audit, runMaintenance, operations} from './operations.js';
@@ -130,7 +131,7 @@ const handler = {
         await env.DB.prepare('SELECT 1 AS ready').first();
         return json({ok:true});
       }
-      if(env.SNOW_REPLICATION_MODE==='bidirectional'&&((path.startsWith('/api/')&&!['/api/session','/api/content','/api/news','/api/health'].includes(path))||['/editor','/editor/','/editor.html'].includes(path))&&await env.DB.prepare("SELECT 1 blocked FROM snow_sync_conflicts WHERE table_name IN ('auth_users','auth_credentials','auth_policy','auth_domains','site_team','site_owner_identity','forum_moderators','forum_sanctions') LIMIT 1").first())return json({error:'Sicherheitsänderungen stehen im Konflikt. Kontozugriffe bleiben bis zur Klärung gesperrt.'},503);
+      if(env.SNOW_REPLICATION_MODE==='bidirectional'&&((path.startsWith('/api/')&&!['/api/session','/api/content','/api/news','/api/apple-status','/api/health'].includes(path))||['/editor','/editor/','/editor.html'].includes(path))&&await env.DB.prepare("SELECT 1 blocked FROM snow_sync_conflicts WHERE table_name IN ('auth_users','auth_credentials','auth_policy','auth_domains','site_team','site_owner_identity','forum_moderators','forum_sanctions') LIMIT 1").first())return json({error:'Sicherheitsänderungen stehen im Konflikt. Kontozugriffe bleiben bis zur Klärung gesperrt.'},503);
       const native=await nativeRequest(req,env,context,handler);if(native)return native;
       if(path==='/api/internal/restore'){return restoreRoute(req,env,readBody);}
       if(path==='/api/internal/status'){if(env.PRIVATE_SERVICE_ACCESS!=='1')return json({error:'Nicht freigegeben'},403);return json(await operations(env));}
@@ -197,6 +198,7 @@ const handler = {
         if(req.method!=='GET')return json({error:'Methode nicht erlaubt.'},405);
         const rows=await env.DB.prepare("SELECT revision,kind,created_at FROM site_versions WHERE kind='publish' ORDER BY revision DESC LIMIT 60").all();return json({versions:rows.results});
       }
+      const appleStatus=await appleStatusRoute(req);if(appleStatus)return appleStatus;
       if(path==='/api/news'){const draft=url.searchParams.has('preview')&&canEdit;const selected=draft&&url.searchParams.has('revision')?await version(env,Number(url.searchParams.get('revision'))):await latest(env,!draft);if(!selected)return json({error:'Version nicht gefunden.'},404);return newsRoute(req,selected.config.news);}
       const forum=await forumRoute(req,env,permissions,readBody);if(forum)return forum;
       if(['/community','/community/','/forum','/forum/','/functions/community'].includes(path)){
