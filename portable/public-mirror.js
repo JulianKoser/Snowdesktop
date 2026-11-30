@@ -36,6 +36,7 @@ export async function publicResponse(input,fetcher=fetch){
  if(!['GET','HEAD'].includes(input.method))return Response.json({error:'Bitte auf der Hauptseite anmelden, um Änderungen zu speichern.',accountURL:sourceOrigin+'/account'},{status:405,headers:{...headers,Allow:'GET, HEAD'}});
  if(accountPaths.has(path))return new Response(null,{status:302,headers:{...headers,Location:sourceOrigin+path}});
  if(path==='/api/session')return Response.json({owner:false,canEdit:false,canPublish:false,role:'visitor',signedIn:false},{headers});
+ if(path==='/api/apple-status')return appleStatusResponse(fetcher,input.method);
  if(!Object.hasOwn(snapshots,path)&&!publicAPIs.has(path)&&!/^\/functions\/[a-zA-Z0-9_-]+$/.test(path))return new Response('Nicht gefunden',{status:404,headers});
  const upstream=new URL(path,sourceOrigin);
  for(const [key,value]of url.searchParams)if(queryKeys.has(key)&&value.length<=300)upstream.searchParams.set(key,value);
